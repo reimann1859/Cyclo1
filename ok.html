@@ -1,0 +1,3274 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Cyclotron</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Audiowide&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: rgba(15, 23, 42, 0.85);
+      --panel-solid: #0d1424;
+      --panel-hover: rgba(30, 41, 59, 0.9);
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-sky: #38bdf8;
+      --accent-sky-soft: #7dd3fc;
+      --accent-amber: #fbbf24;
+      --accent-amber-soft: #fde68a;
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: #6ee7b7;
+      --accent-purple: #a78bfa;
+      --accent-rose: #f43f5e;
+      --accent-indigo: #818cf8;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --font-display: 'Audiowide', sans-serif;
+      --fs-xs: 10px;
+      --fs-sm: 11px;
+      --fs-base: 12px;
+      --fs-md: 13px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: var(--fs-base);
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #webgl-container-2d {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      display: none;
+    }
+    #webgl-container-2d canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ===================================================================
+       CONTROL STACK (top-left column)
+       =================================================================== */ 
+      
+      #stack-header {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  width: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 26;
+  pointer-events: auto;
+}
+#control-stack {
+  position: fixed;
+  top: calc(56px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  width: 340px;
+      
+      
+      
+      
+      
+      
+      
+      
+      max-height: calc(100vh - 24px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 25;
+      pointer-events: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    #control-stack > * { pointer-events: auto; }
+
+    #control-stack::-webkit-scrollbar { width: 5px; }
+    #control-stack::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 99px;
+    }
+
+    .brand-name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1;
+      padding: 4px 0;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+
+.stack-collapse-btn {
+  position: fixed;
+  left: 0;
+  transform: translate(-50%, -50%);
+  
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  pointer-events: auto;
+  z-index: 27;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.stack-collapse-btn:hover,
+.stack-collapse-btn:focus,
+.stack-collapse-btn:focus-visible,
+.stack-collapse-btn:active {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none;
+}
+.stack-collapse-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.stack-collapse-btn svg {
+  width: 16px;
+  height: 16px;
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  transition: transform 220ms ease;
+  will-change: transform;
+}
+#btn-collapse-stack.flipped svg { transform: rotate(180deg); }
+
+
+#control-stack.collapsed > * {
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+  height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 0;
+  transition: opacity 200ms ease, transform 200ms ease, height 260ms ease,
+              margin 260ms ease, padding 260ms ease;
+}
+#control-stack > * {
+  transition: opacity 200ms ease, transform 200ms ease, height 260ms ease,
+              margin 260ms ease, padding 260ms ease;
+}
+
+
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-size: var(--fs-md);
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+    button:hover { background: var(--panel-hover); border-color: var(--border-strong); }
+    button:active { transform: scale(0.98); }
+    button:focus-visible { outline: 2px solid var(--accent-sky); outline-offset: 2px; }
+
+    button svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .btn-icon-only {
+      padding: 8px;
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #0f172a;
+      border-color: var(--accent-sky);
+    }
+    .btn-primary:hover { background: var(--accent-sky-soft); border-color: var(--accent-sky-soft); }
+
+    .btn-cyan {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent-sky-soft);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .btn-cyan:hover { background: rgba(56, 189, 248, 0.28); }
+    .btn-cyan.inactive {
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent-amber-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .btn-amber:hover { background: rgba(245, 158, 11, 0.28); }
+    .btn-amber.inactive {
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--accent-emerald-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+    .btn-indigo {
+      background: rgba(129, 140, 248, 0.18);
+      color: #c7d2fe;
+      border-color: rgba(129, 140, 248, 0.5);
+    }
+
+    /* Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Rows */
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+    .ctrl-row.card { padding: 8px 10px; }
+
+    .label {
+      font-size: var(--fs-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .value-badge {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent-sky-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      min-width: 56px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .value-badge.amber {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent-amber-soft);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+    .value-badge.purple {
+      background: rgba(167, 139, 250, 0.1);
+      color: #c4b5fd;
+      border-color: rgba(167, 139, 250, 0.25);
+    }
+.value-badge.value-input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--accent-sky-soft);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  width: 68px;
+  min-width: 68px;
+  text-align: center;
+  white-space: nowrap;
+  outline: none;
+  transition: border-color 150ms, background 150ms;
+}
+
+.value-badge.value-input:focus {
+  border-color: var(--accent-sky);
+  background: rgba(56, 189, 248, 0.2);
+}
+.value-badge.amber.value-input {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--accent-amber-soft);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+.value-badge.amber.value-input:focus {
+  border-color: var(--accent-amber);
+  background: rgba(245, 158, 11, 0.2);
+}
+
+
+
+
+    /* Particle selector */
+    #particle-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex: 1;
+    }
+    .particle-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 6px 4px;
+      min-height: 48px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .particle-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .particle-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-sky);
+      color: var(--accent-sky-soft);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3) inset;
+    }
+    .particle-symbol {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .particle-sub {
+      font-size: 9px;
+      color: var(--text-dim);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .particle-btn.active .particle-sub { color: var(--accent-sky-soft); opacity: 0.85; }
+
+    /* Segmented view toggle */
+    .segmented {
+      display: inline-flex;
+      background: rgba(9, 13, 22, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .segmented button {
+      padding: 5px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      min-width: 44px;
+      transition: all 0.15s;
+    }
+    .segmented button:hover { color: var(--text); }
+    .segmented button.active {
+      background: rgba(56, 189, 248, 0.25);
+      color: #e0f2fe;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Telemetry */
+    #telemetry-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .telemetry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+    .telemetry-header .title {
+      font-size: var(--fs-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .telemetry-header .mini-ke {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--accent-amber-soft);
+    }
+    .x-btn {
+      padding: 2px 6px;
+      min-width: 22px;
+      min-height: 22px;
+      font-size: 14px;
+      line-height: 1;
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--text-muted);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .x-btn:hover { color: var(--text); border-color: var(--accent-rose); }
+
+    #telemetry-card.collapsed .telemetry-body { display: none; }
+    #telemetry-card.collapsed .telemetry-header { border-bottom: none; }
+
+    .telemetry-body {
+      padding: 7px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .metric-box {
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 36px;
+      overflow: hidden;
+    }
+    .metric-box.full-width { grid-column: span 2; }
+
+    .metric-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: var(--fs-md);
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .metric-val.amber { color: var(--accent-amber-soft); }
+    .metric-val.sky { color: var(--accent-sky-soft); }
+    .metric-val.purple { color: #c4b5fd; }
+    .metric-val.indigo { color: #c7d2fe; }     
+  .metric-val.force {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: -0.2px;
+  white-space: normal;
+  line-height: 1.15;  
+    }
+   
+    
+    
+    
+    
+    
+
+/* Bottom control bar */
+#bottom-bar {
+  position: fixed;
+  bottom: calc(12px + var(--safe-bottom));
+  left: calc(12px + var(--safe-left));
+  width: 340px;
+  max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  z-index: 25;
+  pointer-events: auto;
+}
+#bottom-bar .ctrl-row .label {
+  min-width: 48px;
+}
+
+/* Mobile: full-width bottom bar */
+@media (max-width: 640px) {
+  #bottom-bar {
+    width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  }
+}
+
+/* When in landscape split-view, keep bottom bar under the 3D half */
+body.mode-landscape #bottom-bar {
+  width: calc((100vw - 24px - var(--safe-left) - var(--safe-right)) * 0.58);
+  max-width: 480px;
+}
+
+body.mode-landscape #stack-header {
+  width: calc((100vw - 24px - var(--safe-left) - var(--safe-right)) * 0.58);
+  max-width: 340px;
+}
+body.mode-landscape #control-stack {
+  width: calc((100vw - 24px - var(--safe-left) - var(--safe-right)) * 0.58);
+  max-width: 340px;
+}
+
+    /* Top-right icon stack */
+    #icon-stack {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      gap: 8px;
+      z-index: 26;
+      pointer-events: auto;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 10px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .icon-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--panel-hover);
+    }
+    .icon-btn.active {
+      color: var(--accent-sky-soft);
+      border-color: var(--accent-sky);
+      background: rgba(56, 189, 248, 0.15);
+    }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    /* Ejected particle banner */
+      
+      #shot-banner {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  transform: none;
+      
+      
+      
+      
+      
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(6, 78, 59, 0.94);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 50;
+      min-width: 360px;
+      max-width: 560px;
+      pointer-events: auto;
+      animation: bannerIn 0.25s ease-out;
+    }
+    @keyframes bannerIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+    #shot-banner.visible { display: flex; }
+
+    .shot-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald-soft);
+      box-shadow: 0 0 8px var(--accent-emerald-soft);
+      flex-shrink: 0;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.2); }
+    }
+    .shot-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .shot-title {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: #a7f3d0;
+      letter-spacing: 0.01em;
+    }
+    
+    .shot-detail {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--accent-emerald-soft);
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  letter-spacing: -0.3px;
+  word-spacing: -1px;
+}
+    
+    
+    
+    #shot-banner .x-btn {
+      color: rgba(167, 243, 208, 0.85);
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(6, 78, 59, 0.7);
+    }
+       #shot-banner .x-btn:hover {
+      color: #fff;
+      border-color: var(--accent-emerald-soft);
+    }
+
+    /* Overhead vector arrow for HTML text */
+    .vec {
+      position: relative;
+      display: inline-block;
+      padding-top: 0.35em;
+    }
+        .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.28em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.72em;
+      line-height: 1;
+      font-weight: 700;
+      color: inherit;
+    }
+
+
+    /* Toast */
+
+    #toast-container {
+      position: fixed;
+      top: calc(140px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 55;
+      pointer-events: none;
+      max-width: 90vw;
+    }
+    .toast {
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text);
+      font-weight: 600;
+      font-size: var(--fs-sm);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success {
+      background: rgba(16, 185, 129, 0.9);
+      color: #022c22;
+      border-color: var(--accent-emerald);
+    }
+
+         #b-off-tooltip {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      width: max-content;
+      max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+      display: none;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      color: var(--accent-amber-soft);
+      font-size: var(--fs-sm);
+      padding: 6px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 300ms ease;
+    }
+    #b-off-tooltip.visible {
+      display: block;
+      opacity: 1;
+    }
+    #b-off-tooltip.fading {
+      opacity: 0;
+    }
+
+
+
+    /* Modals */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+    .modal-card {
+      max-width: 460px;
+      width: 100%;
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: var(--fs-md);
+      font-weight: 700;
+      color: var(--text);
+    }
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .setting-row .setting-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .setting-row .setting-label strong {
+      font-size: var(--fs-md);
+      font-weight: 600;
+      color: var(--text);
+    }
+        .setting-row .setting-label span {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .setting-toggle-card {
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+    .setting-toggle-card:hover {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: var(--border-strong);
+    }
+    .setting-toggle-card:active {
+      transform: scale(0.99);
+    }
+    .setting-toggle-card.is-on {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .setting-toggle-card.is-on.amber {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .setting-toggle-card.is-on.indigo {
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .toggle-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .setting-toggle-card.is-on .toggle-pill {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-sky-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .setting-toggle-card.is-on .toggle-pill::before {
+      background: var(--accent-sky);
+      box-shadow: 0 0 6px var(--accent-sky);
+    }
+    .setting-toggle-card.is-on.amber .toggle-pill {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .setting-toggle-card.is-on.amber .toggle-pill::before {
+      background: var(--accent-amber);
+      box-shadow: 0 0 6px var(--accent-amber);
+    }
+    .setting-toggle-card.is-on.indigo .toggle-pill {
+      background: rgba(129, 140, 248, 0.16);
+      color: #c7d2fe;
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+    .setting-toggle-card.is-on.indigo .toggle-pill::before {
+      background: var(--accent-indigo);
+      box-shadow: 0 0 6px var(--accent-indigo);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .slider-row .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+
+
+
+
+    .edu-text {
+      font-size: var(--fs-md);
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0;
+    }
+    .edu-text strong { color: var(--text); }
+    .formula-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: var(--fs-md);
+      margin-top: 8px;
+    }
+    .formula-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(9, 13, 22, 0.5);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .formula-eq {
+      font-family: var(--font-mono);
+      color: var(--accent-sky-soft);
+      font-weight: 600;
+    }
+    .info-box {
+      background: rgba(9, 13, 22, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: var(--fs-md);
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+    .info-box strong {
+      color: var(--accent-amber-soft);
+      display: block;
+      font-size: var(--fs-sm);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    /* Landscape split-view (desktop + mobile landscape) */
+    body.mode-landscape #webgl-container {
+      right: 42%;
+    }
+    body.mode-landscape #webgl-container-2d {
+      display: block !important;
+      left: 58%;
+      right: 0;
+      width: 42%;
+      border-left: 1px solid var(--border-strong);
+    }
+
+    /* Mobile / small screen */
+   
+   @media (max-width: 640px) {
+  #stack-header {
+  width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+}
+#control-stack {
+  width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  max-height: calc(100vh - 200px - var(--safe-top) - var(--safe-bottom));
+}
+  .brand-name { font-size: 18px; }
+  .icon-btn { width: 34px; height: 34px; }
+  #shot-banner {
+    min-width: 0;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    top: calc(72px + var(--safe-top));
+  }
+  /* Tighter telemetry on small screens */
+  .telemetry-body { padding: 8px; gap: 5px; }
+  .metric-box { padding: 5px 7px; min-height: 40px; }
+  .metric-val { font-size: 12px; }
+  .metric-label { font-size: 8px; }
+}
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+    
+  sub { font-size:.7em; line-height:0; vertical-align:-.25em; }  
+    
+    
+    
+  </style>
+</head>
+
+<body class="mode-portrait">
+  <div id="webgl-container" aria-label="Cyclotron 3D View"></div>
+  <div id="webgl-container-2d" aria-label="Cyclotron 2D Schematic">
+    <canvas id="cyclotron-canvas-2d"></canvas>
+  </div>
+  
+    <!-- Top-left heading row (never collapses) -->
+<div id="stack-header">
+  <h1 class="brand-name">Cyclotron</h1>
+</div>
+
+<!-- Top-left control stack (collapses) -->
+<div id="control-stack">
+      <!-- Row 2: Play + Speed -->
+    <div class="card ctrl-row">
+      <button id="btn-play-pause" class="btn-primary" aria-label="Start, pause, or resume simulation">
+        <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <span id="lblPlayPause">Start</span>
+      </button>
+      <div style="display:flex; flex-direction:column; gap:3px; flex:1; min-width:0;">
+        <span class="label" style="font-size:8.5px; letter-spacing:0.07em; line-height:1;">PLAYBACK SPEED</span>
+        <input id="slider-speed" type="range" min="0.05" max="3.0" step="0.05" value="1.0" aria-label="Simulation speed" />
+      </div>
+      <span id="val-speed" class="value-badge">1.00×</span>
+    </div>
+
+
+    <!-- Row 3: Inject + Particle selector -->
+    <div class="card ctrl-row" style="gap:6px;">
+      <button id="btn-reset-top" class="btn-icon-only" title="Inject ion" aria-label="Inject ion">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div id="particle-selector">
+        <button class="particle-btn active" data-species="proton">
+          <span class="particle-symbol">p⁺</span>
+          <span class="particle-sub"><sub>1</sub>H<sup>+</sup> (+1e 1u)</span>
+        </button>
+        <button class="particle-btn" data-species="deuteron">
+          <span class="particle-symbol">d⁺</span>
+          <span class="particle-sub"><sub>2</sub>H<sup>+</sup> (+1e 2u)</span>
+        </button>
+        <button class="particle-btn" data-species="alpha">
+          <span class="particle-symbol">α</span>
+          <span class="particle-sub">He<sup>2+</sup> (+2e 4u)</span>
+        </button>
+      </div>
+    </div>
+ </div>
+
+  <!-- Collapse toggle for control stack (below it, centered) -->
+  <button id="btn-collapse-stack" class="stack-collapse-btn" aria-label="Collapse controls" title="Collapse">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="6 15 12 9 18 15" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+<!-- Bottom control bar -->
+
+
+
+
+
+
+
+
+  
+
+<!-- Bottom control bar -->
+<!-- Bottom control bar -->
+<div id="bottom-bar">
+  <div id="telemetry-card" class="card collapsed">
+    <div class="telemetry-header">
+      <span class="title">Live Telemetry</span>
+      <span id="val-ke-mini" class="mini-ke">0.05 MeV</span>
+      <button id="btn-close-telemetry" class="x-btn" aria-label="Expand telemetry" title="Expand">+</button>
+    </div>
+    <div class="telemetry-body">
+      <div class="metric-box">
+        <span class="metric-label">Kinetic Energy</span>
+        <span id="val-ke" class="metric-val amber">0.05 MeV</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Orbit Radius</span>
+        <span id="val-r" class="metric-val sky">2.1 cm</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Speed |v|</span>
+        <span id="val-v" class="metric-val sky">0.31×10⁷ m/s</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Revolutions</span>
+        <span id="val-turns" class="metric-val indigo">0</span>
+      </div>
+     <div class="metric-box">
+  <span class="metric-label">Cyclotron Freq f<sub>c</sub></span>
+  <span id="val-freq" class="metric-val purple">22.87 MHz</span>
+</div>
+<div class="metric-box">
+  <span class="metric-label">Active Force</span>
+  <span id="val-force" class="metric-val force">Magnetic only (E = 0 inside Dee)</span>
+</div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex; flex-direction:column; gap:6px; padding:8px 10px;">
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <span class="label" style="font-size:9px; letter-spacing:0.08em;">B FIELD STRENGTH</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input id="slider-b" type="range" min="0.50" max="2.50" step="0.05" value="1.50" style="flex:1;" aria-label="Magnetic field strength in Tesla" />
+        <input id="val-b" class="value-badge value-input" type="text" inputmode="decimal" value="1.50 T" aria-label="Magnetic field value" />
+      </div>
+    </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+      <button id="btn-toggle-b" class="btn-cyan" aria-pressed="true" style="flex:1;"><span class="vec">B</span>: ON</button>
+      <button id="btn-toggle-ac" class="btn-amber" aria-pressed="true" style="flex:1;">AC: ON</button>
+
+      <div class="segmented" role="tablist" aria-label="View mode">
+        <button id="btn-view-3d" class="active" aria-selected="true">3D</button>
+        <button id="btn-view-2d" aria-selected="false">2D</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top-right icons -->
+<div id="icon-stack">
+    <button id="btn-icon-info" class="icon-btn" aria-label="Info" title="Info & formulas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="16" x2="12" y2="12" stroke-linecap="round"/>
+        <line x1="12" y1="8" x2="12.01" y2="8" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button id="btn-icon-label" class="icon-btn" aria-label="Toggle labels" title="Toggle labels">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+        <line x1="7" y1="7" x2="7.01" y2="7" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button id="btn-icon-settings" class="icon-btn" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+
+  <!-- Ejected particle banner -->
+  <div id="shot-banner" role="status">
+    <span class="shot-dot"></span>
+    <div class="shot-content">
+      <div class="shot-title">Particle Ejected</div>
+      <div id="shot-detail" class="shot-detail">Final Energy: 0.00 MeV · 0 revolutions</div>
+    </div>
+    <button id="btn-shot-close" class="x-btn" aria-label="Dismiss" title="Dismiss">×</button>
+  </div>
+
+  <div id="b-off-tooltip">B-field off → particle flies straight; cyclotron cannot work</div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+  <!-- Settings modal -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong class="modal-title">Settings</strong>
+        <button id="btn-settings-close" class="x-btn" aria-label="Close">×</button>
+      </div>
+            <div class="modal-body">
+        <div id="btn-settings-b" class="setting-row setting-toggle-card is-on" role="switch" aria-checked="true" tabindex="0">
+          <div class="setting-label">
+            <strong><span class="vec">B</span>-Field Arrows</strong>
+            <span>Show cyan <span class="vec">B</span> field arrows</span>
+          </div>
+          <span class="toggle-pill">ON</span>
+        </div>
+
+        <div id="btn-settings-ac" class="setting-row setting-toggle-card amber is-on" role="switch" aria-checked="true" tabindex="0">
+          <div class="setting-label">
+            <strong><span class="vec">E</span>-Gap Arrows</strong>
+            <span>Show amber <span class="vec">E</span> gap arrows</span>
+          </div>
+          <span class="toggle-pill">ON</span>
+        </div>
+
+        <div id="btn-settings-magnets" class="setting-row setting-toggle-card is-on" role="switch" aria-checked="true" tabindex="0">
+          <div class="setting-label">
+            <strong>Electromagnets</strong>
+            <span>Show N/S pole cuboids</span>
+          </div>
+          <span class="toggle-pill">ON</span>
+        </div>
+
+        <div id="btn-settings-chamber" class="setting-row setting-toggle-card indigo is-on" role="switch" aria-checked="true" tabindex="0">
+          <div class="setting-label">
+            <strong>Vacuum Chamber</strong>
+            <span>10⁻³ mmHg wireframe box</span>
+          </div>
+          <span class="toggle-pill">ON</span>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <div class="setting-label">
+              <strong>Dee Gap Voltage (V₀)</strong>
+              <span>Peak AC voltage across the gap</span>
+            </div>
+            <input id="val-v0" class="value-badge amber value-input" type="text" inputmode="decimal" value="500 kV" aria-label="Gap voltage value" />
+          </div>
+          <input id="slider-v0" type="range" min="100" max="800" step="25" value="500" aria-label="Dee gap voltage" />
+        </div>
+
+        <div id="btn-settings-trail" class="setting-row setting-toggle-card is-on" role="switch" aria-checked="true" tabindex="0">
+          <div class="setting-label">
+            <strong>Show Trail</strong>
+            <span>Render the ion's flight path</span>
+          </div>
+          <span class="toggle-pill">ON</span>
+        </div>
+
+
+<div class="slider-row" id="trail-fade-row">
+  <div class="slider-header">
+    <div class="setting-label">
+      <strong>Trail Fade Time</strong>
+      <span>How long the ion trail persists</span>
+    </div>
+  
+    <input id="val-fade-settings" class="value-badge value-input" type="text" inputmode="decimal" value="∞" style="font-size:17px; line-height:1;" aria-label="Trail fade value" />
+    
+    
+    
+  </div>
+  <input id="slider-fade-settings" type="range" min="1.0" max="20.0" step="0.5" value="20.0" aria-label="Trail fade time" />
+</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info modal -->
+  <div id="info-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong class="modal-title">How a Cyclotron Works</strong>
+        <button id="btn-info-close" class="x-btn" aria-label="Close">×</button>
+      </div>
+      <p class="edu-text" style="margin-bottom:10px;">
+        Invented by Ernest Lawrence in 1930, a cyclotron accelerates charged ions using two principles:
+      </p>
+      <div class="info-box" style="margin-bottom:8px;">
+        <strong>1. Electric acceleration in the gap</strong>
+        Ions only accelerate in the narrow gap between the Dees, where an alternating voltage flips polarity every half-orbit. The hollow Dees shield the interior from E-fields (Faraday cage).
+      </div>
+      <div class="info-box" style="margin-bottom:8px;">
+        <strong>2. Magnetic bending inside the Dees</strong>
+        A perpendicular magnetic field bends the ion into a semicircle. Faster ions trace wider circles but take the same time per half-turn.
+      </div>
+      <div class="info-box" style="margin-bottom:8px;">
+        <strong>Energy gained per revolution</strong>
+        Each gap crossing adds <span class="formula-eq">qV₀</span>. One full revolution = 2 crossings = <span class="formula-eq">2qV₀</span>.
+      </div>
+            <div class="formula-list">
+         <div class="formula-item"><span>Lorentz force</span><span class="formula-eq"><span class="vec">F</span> = q(<span class="vec">E</span> + <span class="vec">v</span>×<span class="vec">B</span>)</span></div>
+
+        <div class="formula-item"><span>Radius of path</span><span class="formula-eq">R = mv / qB</span></div>
+        <div class="formula-item"><span>Cyclotron frequency</span><span class="formula-eq">f<sub>c</sub> = qB / 2πm</span></div>
+        <div class="formula-item"><span>Angular frequency</span><span class="formula-eq">ω = qB / m</span></div>
+        <div class="formula-item"><span>Max Kinetic Energy</span><span class="formula-eq">K<sub>max</sub> = q²B²R₀² / 2m</span></div>
+        <div class="formula-item"><span>Number of revolutions</span><span class="formula-eq">N = qB²R₀² / 4mV₀</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       PHYSICS + SIMULATION (SI units throughout)
+       ===================================================================== */
+    (function () {
+      'use strict';
+
+      const E_CHARGE = 1.602176634e-19;
+      const PROTON_MASS = 1.67262192369e-27;
+      const MEV_TO_J = 1.602176634e-13;
+
+      const R_DEE_M = 0.45;
+      const GAP_WIDTH_M = 0.19;
+      const GAP_HALF_M = GAP_WIDTH_M * 0.5;
+      const CHAMBER_HALF_X_M = 0.54;
+      const CHAMBER_HALF_Z_M = 0.54;
+
+      const INIT_KE_MEV = 0.05;
+      const SIM_TIME_PER_REAL_SEC = 7.5e-8;
+
+      const SPECIES = {
+        proton: { key:'proton', name:'Proton', symbol:'p⁺', q:1*E_CHARGE, m:1.007276*PROTON_MASS, chargeSign:1, colorHex:0xfbbf24, colorCss:'#fbbf24' },
+        deuteron: { key:'deuteron', name:'Deuteron', symbol:'d⁺', q:1*E_CHARGE, m:2.013553*PROTON_MASS, chargeSign:1, colorHex:0x38bdf8, colorCss:'#38bdf8' },
+        alpha: { key:'alpha', name:'Alpha', symbol:'α', q:2*E_CHARGE, m:4.001506*PROTON_MASS, chargeSign:1, colorHex:0xf43f5e, colorCss:'#f43f5e' }
+      };
+
+      const SCENE_SCALE = 10;
+      const DEE_HEIGHT_3D = 0.95;
+      const PARTICLE_RADIUS_3D = 0.18;
+      const isMobile = window.matchMedia('(max-width: 900px)').matches;
+      const MAX_TRAIL_POINTS = isMobile ? 4000 : 12000;
+      const MAX_SUBSTEPS = isMobile ? 180 : 400;
+
+                const state = {
+        speciesKey: 'proton',
+        hasParticle: true,
+        hasStarted: false,
+        B: 1.5,
+        V0: 5.0e5,
+        bOn: true,
+        acOn: true,
+        showChamber: true,
+        showMagnets: true,
+        showBArrows: true,
+        showEArrows: true,
+        showLabels: false,
+        playing: false,
+        speed: 1.0,
+        trailFadeSec: 20.0,
+        trailOn: true,
+        orthoSize2d: 11,
+        panX2d: 0,
+        panZ2d: 0,
+        simClock: 0,
+        viewMode: 'top',
+        shotFired: false, shotEnergyMeV: 0, shotTurns: 0,
+        x: 0, z: -0.002, vx: 0, vz: 0,
+        rfPhase: 0, totalAngle: 0, turnsCompleted: 0,
+        q: 0, m: 0, chargeSign: 1, qOverM: 0, fc: 0, Tc: 0
+      };
+
+
+
+      const CAM_PRESETS = {
+        top: { pos: new THREE.Vector3(0, 12, -22), target: new THREE.Vector3(0, 0, 0) }
+      };
+
+      const rk1 = { dx:0, dz:0, dvx:0, dvz:0 };
+      const rk2 = { dx:0, dz:0, dvx:0, dvz:0 };
+      const rk3 = { dx:0, dz:0, dvx:0, dvz:0 };
+      const rk4 = { dx:0, dz:0, dvx:0, dvz:0 };
+      const tmpVec3A = new THREE.Vector3();
+      const tmpVec3B = new THREE.Vector3();
+
+      function updateCachedProps() {
+        const sp = SPECIES[state.speciesKey];
+        state.q = sp.q; state.m = sp.m; state.chargeSign = sp.chargeSign;
+        state.qOverM = sp.q / sp.m;
+        state.fc = (Math.abs(sp.q) * state.B) / (2 * Math.PI * sp.m);
+        state.Tc = 1 / Math.max(state.fc, 1);
+      }
+
+      function computeRfPhase(x, z) {
+        const theta = Math.atan2(z, x);
+        let phase = (theta * state.chargeSign + Math.PI * 0.5) % (2 * Math.PI);
+        if (phase < 0) phase += 2 * Math.PI;
+        return phase;
+      }
+
+      function computeDerivatives(x, z, vx, vz, rfPhase, out) {
+        out.dx = vx; out.dz = vz;
+        let ex = 0;
+        if (state.acOn && Math.abs(x) <= GAP_HALF_M && Math.abs(z) <= R_DEE_M) {
+          ex = (state.V0 / GAP_WIDTH_M) * Math.cos(rfPhase);
+        }
+        const r = Math.sqrt(x*x + z*z);
+        const edge = Math.max(0, 1 - (r - R_DEE_M * 0.95) / (R_DEE_M * 0.1));
+        const by = state.bOn ? state.B * Math.min(1, edge) : 0;
+        out.dvx = state.qOverM * (ex - vz * by);
+        out.dvz = state.qOverM * (vx * by);
+      }
+
+      function rk4Step(dt) {
+        const x0=state.x, z0=state.z, vx0=state.vx, vz0=state.vz;
+        const halfDt = dt * 0.5;
+        const omegaRF = 2 * Math.PI * state.fc;
+        const phaseLock = state.bOn && !state.shotFired;
+
+        const p1 = phaseLock ? computeRfPhase(x0, z0) : state.rfPhase;
+        computeDerivatives(x0, z0, vx0, vz0, p1, rk1);
+        const x2 = x0 + rk1.dx*halfDt, z2 = z0 + rk1.dz*halfDt;
+        const vx2 = vx0 + rk1.dvx*halfDt, vz2 = vz0 + rk1.dvz*halfDt;
+        const p2 = phaseLock ? computeRfPhase(x2, z2) : (state.rfPhase + omegaRF*halfDt);
+        computeDerivatives(x2, z2, vx2, vz2, p2, rk2);
+        const x3 = x0 + rk2.dx*halfDt, z3 = z0 + rk2.dz*halfDt;
+        const vx3 = vx0 + rk2.dvx*halfDt, vz3 = vz0 + rk2.dvz*halfDt;
+        const p3 = phaseLock ? computeRfPhase(x3, z3) : (state.rfPhase + omegaRF*halfDt);
+        computeDerivatives(x3, z3, vx3, vz3, p3, rk3);
+        const x4 = x0 + rk3.dx*dt, z4 = z0 + rk3.dz*dt;
+        const vx4 = vx0 + rk3.dvx*dt, vz4 = vz0 + rk3.dvz*dt;
+        const p4 = phaseLock ? computeRfPhase(x4, z4) : (state.rfPhase + omegaRF*dt);
+        computeDerivatives(x4, z4, vx4, vz4, p4, rk4);
+
+        const dt6 = dt / 6;
+        state.x = x0 + dt6*(rk1.dx + 2*rk2.dx + 2*rk3.dx + rk4.dx);
+        state.z = z0 + dt6*(rk1.dz + 2*rk2.dz + 2*rk3.dz + rk4.dz);
+        state.vx = vx0 + dt6*(rk1.dvx + 2*rk2.dvx + 2*rk3.dvx + rk4.dvx);
+        state.vz = vz0 + dt6*(rk1.dvz + 2*rk2.dvz + 2*rk3.dvz + rk4.dvz);
+        if (phaseLock) state.rfPhase = computeRfPhase(state.x, state.z);
+        else if (state.acOn) state.rfPhase = (state.rfPhase + omegaRF*dt) % (2*Math.PI);
+      }
+
+            function stepSimulation(dtReal) {
+        if (!state.hasParticle) return;
+        if (!state.playing) {
+
+          if (state.acOn && !state.bOn) {
+            const visualOmega = 2 * Math.PI * state.fc * SIM_TIME_PER_REAL_SEC * Math.max(0.35, state.speed);
+            state.rfPhase = (state.rfPhase + visualOmega * dtReal) % (2*Math.PI);
+          }
+          return;
+        }
+        state.simClock += dtReal;
+        const targetDtSim = dtReal * SIM_TIME_PER_REAL_SEC * state.speed;
+        const maxSubstepDt = state.Tc / 200;
+        let substeps = Math.ceil(targetDtSim / maxSubstepDt);
+        let h;
+        if (substeps > MAX_SUBSTEPS) { substeps = MAX_SUBSTEPS; h = maxSubstepDt; }
+        else { substeps = Math.max(1, substeps); h = targetDtSim / substeps; }
+
+        for (let i = 0; i < substeps; i++) {
+          const prevX = state.x, prevAngle = Math.atan2(state.z, state.x);
+          rk4Step(h);
+          const r = Math.sqrt(state.x*state.x + state.z*state.z);
+
+          if (state.acOn && !state.shotFired && r > 0.015) {
+            const inGapNow = Math.abs(state.x) <= GAP_HALF_M;
+            const inGapBefore = Math.abs(prevX) <= GAP_HALF_M;
+            if (!inGapBefore && inGapNow) spawnGapFlash(state.x, state.z);
+          }
+
+          if (state.bOn && !state.shotFired) {
+            const curAngle = Math.atan2(state.z, state.x);
+            let dAngle = curAngle - prevAngle;
+            if (dAngle > Math.PI) dAngle -= 2*Math.PI;
+            if (dAngle < -Math.PI) dAngle += 2*Math.PI;
+            state.totalAngle += Math.abs(dAngle);
+            state.turnsCompleted = Math.floor(state.totalAngle / (2*Math.PI));
+          }
+
+          if (!state.shotFired && r >= R_DEE_M) {
+            state.shotFired = true;
+            state.shotEnergyMeV = (0.5 * state.m * (state.vx*state.vx + state.vz*state.vz)) / MEV_TO_J;
+            state.shotTurns = state.turnsCompleted;
+            showShotBanner();
+          }
+
+          if (r > 1.35) {
+            state.playing = false;
+            syncPlayPauseBtn();
+            break;
+          }
+        
+
+
+  
+          
+                    if (state.playing && state.hasParticle && (state.bOn || state.shotFired)) {
+            appendTrailPoint(state.x * SCENE_SCALE, 0, state.z * SCENE_SCALE);
+          }
+        }
+      }
+      
+      
+
+      /* =====================================================================
+         RENDERING
+         ===================================================================== */
+      const container = document.getElementById('webgl-container');
+      const container2d = document.getElementById('webgl-container-2d');
+      const canvas2d = document.getElementById('cyclotron-canvas-2d');
+
+      let renderer, scene, camera, controls, renderer2d, camera2d;
+      const disposables = { geometries:[], materials:[], textures:[] };
+      function trackGeo(g){ disposables.geometries.push(g); return g; }
+      function trackMat(m){ disposables.materials.push(m); return m; }
+      function trackTex(t){ disposables.textures.push(t); return t; }
+
+      let leftDeeMat, rightDeeMat, leftDeeEdgeMat, rightDeeEdgeMat;
+      let leftPolSprite, rightPolSprite, texPlus, texMinus;
+      let eLinesGroup, eLineArrows = [];
+      let extEArrowGroup, extESprite, texERight, texELeft;
+      let extBArrowGroup = null;
+      let bFieldGroup, bFieldArrows = [];
+      
+      
+            let acLedMat, acWireCones = [], oscLabelSprite = null;
+      let chamberGroup;
+      
+      
+      
+      
+      let magGroup = null; // exposed for magnet toggle
+      let deeZeroLabelSprites = []; // E=0 sprites to hide in 2D
+      let particleMesh, particleHalo, particleLabelSprite;
+      let trailLine, trailMat, trailPositions, trailBirthTimes, trailAlphas, trailCount = 0;
+      let gapFlashPool = [];
+      let labelGroup = null;
+
+      const camAnim = {
+        active:false, startTime:0, duration:600,
+        fromPos: new THREE.Vector3(), toPos: new THREE.Vector3(),
+        fromTarget: new THREE.Vector3(), toTarget: new THREE.Vector3()
+      };
+
+      function createTextTexture(text, opts = {}) {
+        const w = opts.w || 256, h = opts.h || 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        if (opts.bg) {
+          ctx.fillStyle = opts.bg;
+          ctx.beginPath(); ctx.roundRect(8, 8, w-16, h-16, 20); ctx.fill();
+        }
+        if (opts.border) {
+          ctx.strokeStyle = opts.border;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(8, 8, w-16, h-16, 20); ctx.stroke();
+        }
+        ctx.font = opts.font || 'bold 64px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = opts.color || '#ffffff';
+        ctx.fillText(text, w/2, h/2);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return trackTex(tex);
+      }
+
+      function createHollowDeeMesh(side, colorHex) {
+        const group = new THREE.Group();
+        const R = R_DEE_M * SCENE_SCALE;
+        const halfGap = GAP_HALF_M * SCENE_SCALE;
+        const halfH = DEE_HEIGHT_3D * 0.5;
+        const segs = 48;
+
+        const mat = trackMat(new THREE.MeshStandardMaterial({
+          color: colorHex, transparent: true, opacity: 0.28,
+          roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide, depthWrite: false
+        }));
+        const edgeMat = trackMat(new THREE.LineBasicMaterial({
+          color: colorHex, transparent: true, opacity: 0.85
+        }));
+
+        const shape = new THREE.Shape();
+        if (side > 0) { shape.absarc(0, 0, R, -Math.PI*0.5, Math.PI*0.5, false); shape.closePath(); }
+        else { shape.absarc(0, 0, R, Math.PI*0.5, Math.PI*1.5, false); shape.closePath(); }
+
+        const plateGeo = trackGeo(new THREE.ShapeGeometry(shape, segs));
+        plateGeo.rotateX(-Math.PI/2);
+
+        const topPlate = new THREE.Mesh(plateGeo, mat);
+        topPlate.position.set(side*halfGap, halfH, 0);
+        topPlate.renderOrder = 5; group.add(topPlate);
+
+        const botPlate = new THREE.Mesh(plateGeo, mat);
+        botPlate.position.set(side*halfGap, -halfH, 0);
+        botPlate.renderOrder = 5; group.add(botPlate);
+
+        const thetaStart = side > 0 ? 0 : Math.PI;
+        const rimGeo = trackGeo(new THREE.CylinderGeometry(R, R, DEE_HEIGHT_3D, segs, 1, true, thetaStart, Math.PI));
+        const rimMesh = new THREE.Mesh(rimGeo, mat);
+        rimMesh.position.set(side*halfGap, 0, 0);
+        rimMesh.renderOrder = 5; group.add(rimMesh);
+
+        const topEdges = new THREE.LineSegments(trackGeo(new THREE.EdgesGeometry(plateGeo)), edgeMat);
+        topEdges.position.copy(topPlate.position);
+        topEdges.renderOrder = 6; group.add(topEdges);
+
+        const botEdges = new THREE.LineSegments(trackGeo(new THREE.EdgesGeometry(plateGeo)), edgeMat);
+        botEdges.position.copy(botPlate.position);
+        botEdges.renderOrder = 6; group.add(botEdges);
+
+        const strutGeo = trackGeo(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(side*halfGap, -halfH, R),
+          new THREE.Vector3(side*halfGap, halfH, R),
+          new THREE.Vector3(side*halfGap, -halfH, -R),
+          new THREE.Vector3(side*halfGap, halfH, -R)
+        ]));
+        const struts = new THREE.LineSegments(strutGeo, edgeMat);
+        struts.renderOrder = 6; group.add(struts);
+
+        const e0Tex = createTextTexture('E = 0', {
+          w: 192, h: 80, font: '600 36px JetBrains Mono, monospace',
+          color: 'rgba(226, 232, 240, 0.72)',
+          bg: 'rgba(9, 13, 22, 0.55)',
+          border: 'rgba(148, 163, 184, 0.28)'
+        });
+        const e0Sprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({
+          map: e0Tex, transparent: true, depthTest: true, depthWrite: false
+        })));
+        e0Sprite.position.set(side*(halfGap + R*0.52), 0.02, -R*0.22);
+        e0Sprite.scale.set(1.35, 0.56, 1);
+        e0Sprite.renderOrder = 20;
+        group.add(e0Sprite);
+        deeZeroLabelSprites.push(e0Sprite);
+
+        return { group, mat, edgeMat };
+      }
+
+      function buildScene() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090d16);
+        scene.fog = new THREE.FogExp2(0x090d16, 0.018);
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 120);
+        camera.position.copy(CAM_PRESETS.top.pos);
+
+        renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.75 : 2));
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        renderer.localClippingEnabled = false;
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.enablePan = true;
+        controls.panSpeed = 0.9;
+        controls.screenSpacePanning = true;
+        controls.rotateSpeed = 0.85;
+        controls.zoomSpeed = 0.9;
+        controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+        controls.minDistance = 6;
+        controls.maxDistance = 40;
+        controls.minPolarAngle = 0.05;
+        controls.maxPolarAngle = Math.PI * 0.95;
+        controls.target.copy(CAM_PRESETS.top.target);
+        controls.update();
+        controls.addEventListener('start', () => { camAnim.active = false; });
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+        const dir1 = new THREE.DirectionalLight(0xffffff, 0.85);
+        dir1.position.set(8, 16, 10); scene.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.4);
+        dir2.position.set(-10, -6, -8); scene.add(dir2);
+
+        const grid = new THREE.GridHelper(22, 22, 0x1e293b, 0x0f172a);
+        grid.position.y = -1.6; scene.add(grid);
+
+        const leftDee = createHollowDeeMesh(-1, 0xf43f5e);
+        const rightDee = createHollowDeeMesh(1, 0x38bdf8);
+        leftDeeMat = leftDee.mat; leftDeeEdgeMat = leftDee.edgeMat;
+        rightDeeMat = rightDee.mat; rightDeeEdgeMat = rightDee.edgeMat;
+        scene.add(leftDee.group); scene.add(rightDee.group);
+
+        texPlus = createTextTexture('+', { w:128, h:128, font:'700 84px Inter, sans-serif', color:'#fb7185', bg:'rgba(9,13,22,0.85)', border:'#fb7185' });
+        texMinus = createTextTexture('−', { w:128, h:128, font:'700 84px Inter, sans-serif', color:'#38bdf8', bg:'rgba(9,13,22,0.85)', border:'#38bdf8' });
+
+        leftPolSprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({ map:texPlus, transparent:true, depthWrite:false })));
+        leftPolSprite.position.set(-2.3, DEE_HEIGHT_3D*0.5+0.55, 0);
+        leftPolSprite.scale.set(0.85, 0.85, 1);
+        leftPolSprite.renderOrder = 20; scene.add(leftPolSprite);
+
+        rightPolSprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({ map:texMinus, transparent:true, depthWrite:false })));
+        rightPolSprite.position.set(2.3, DEE_HEIGHT_3D*0.5+0.55, 0);
+        rightPolSprite.scale.set(0.85, 0.85, 1);
+        rightPolSprite.renderOrder = 20; scene.add(rightPolSprite);
+
+        buildAcOscillator();
+        buildElectricFieldLines();
+        buildExternalEVector();
+        buildExternalBVector();
+        buildMagneticField();
+        buildMagnetCuboids();
+
+        // Ion source torus (hidden)
+        const sourceGeo = trackGeo(new THREE.TorusGeometry(0.19, 0.055, 14, 32));
+        sourceGeo.rotateX(Math.PI/2);
+        const sourceMat = trackMat(new THREE.MeshStandardMaterial({ color:0xfde047, emissive:0xf59e0b, emissiveIntensity:1.4, roughness:0.25 }));
+        const ionSource = new THREE.Mesh(sourceGeo, sourceMat);
+        ionSource.renderOrder = 8; ionSource.visible = false;
+        scene.add(ionSource);
+
+        // Particle + halo + label
+        const pGeo = trackGeo(new THREE.SphereGeometry(PARTICLE_RADIUS_3D, 20, 20));
+        const pMat = trackMat(new THREE.MeshStandardMaterial({
+          color: SPECIES.proton.colorHex, emissive: SPECIES.proton.colorHex,
+          emissiveIntensity: 0.85, roughness: 0.2, depthWrite: true, depthTest: true
+        }));
+        particleMesh = new THREE.Mesh(pGeo, pMat);
+        particleMesh.renderOrder = 10; scene.add(particleMesh);
+
+        const haloGeo = trackGeo(new THREE.SphereGeometry(PARTICLE_RADIUS_3D * 1.9, 16, 16));
+        const haloMat = trackMat(new THREE.MeshBasicMaterial({ color: SPECIES.proton.colorHex, transparent:true, opacity:0.22, depthWrite:false }));
+        particleHalo = new THREE.Mesh(haloGeo, haloMat);
+        particleHalo.renderOrder = 9; scene.add(particleHalo);
+
+        const labelTex = createTextTexture('p⁺', { w:128, h:128, font:'700 68px JetBrains Mono, monospace', color:'#ffffff' });
+        particleLabelSprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({ map:labelTex, transparent:true, depthWrite:false })));
+        particleLabelSprite.scale.set(0.9, 0.9, 1);
+        particleLabelSprite.renderOrder = 21; scene.add(particleLabelSprite);
+
+        // Trail
+        trailPositions = new Float32Array(MAX_TRAIL_POINTS * 3);
+        trailBirthTimes = new Float32Array(MAX_TRAIL_POINTS);
+        trailAlphas = new Float32Array(MAX_TRAIL_POINTS);
+        const trailGeo = trackGeo(new THREE.BufferGeometry());
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+        trailGeo.setAttribute('aAlpha', new THREE.BufferAttribute(trailAlphas, 1));
+        trailGeo.setDrawRange(0, 0);
+        trailMat = trackMat(new THREE.ShaderMaterial({
+          uniforms: { uColor: { value: new THREE.Color(SPECIES.proton.colorHex) } },
+          vertexShader: 'attribute float aAlpha;\nvarying float vAlpha;\nvoid main(){ vAlpha=aAlpha; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+          fragmentShader: 'uniform vec3 uColor;\nvarying float vAlpha;\nvoid main(){ if(vAlpha<=0.01) discard; gl_FragColor=vec4(uColor, vAlpha*0.92); }',
+          transparent: true, depthWrite: false
+        }));
+        trailLine = new THREE.Line(trailGeo, trailMat);
+        trailLine.frustumCulled = false; trailLine.renderOrder = 8;
+        scene.add(trailLine);
+
+        buildVacuumChamber();
+        buildGapFlashPool();
+        buildLabels();
+
+        // 2D renderer (orthographic, top-down)
+        camera2d = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+        camera2d.position.set(0, 30, 0);
+        camera2d.up.set(0, 0, -1);
+        camera2d.lookAt(0, 0, 0);
+        renderer2d = new THREE.WebGLRenderer({ canvas: canvas2d, antialias:true, powerPreference:'high-performance' });
+        renderer2d.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.75 : 2));
+        renderer2d.setSize(window.innerWidth, window.innerHeight, false);
+        renderer2d.setClearColor(0x090d16, 1);
+      }
+
+      function buildAcOscillator() {
+        const oscGroup = new THREE.Group();
+        const boxGeo = trackGeo(new THREE.BoxGeometry(2.1, 0.85, 1.1));
+        const boxMat = trackMat(new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.5, metalness:0.4 }));
+        const box = new THREE.Mesh(boxGeo, boxMat);
+        box.position.set(0, 0, -6.2); oscGroup.add(box);
+        const boxEdges = new THREE.LineSegments(
+          trackGeo(new THREE.EdgesGeometry(boxGeo)),
+          trackMat(new THREE.LineBasicMaterial({ color:0x64748b }))
+        );
+        boxEdges.position.copy(box.position); oscGroup.add(boxEdges);
+
+        acLedMat = trackMat(new THREE.MeshStandardMaterial({ color:0x10b981, emissive:0x10b981, emissiveIntensity:1.5 }));
+        const led = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.11, 12, 12)), acLedMat);
+        led.position.set(0.75, 0.48, -6.2); oscGroup.add(led);
+
+                oscLabelSprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({
+          map: createTextTexture('OSCILLATOR', { w:256, h:72, font:'700 28px JetBrains Mono, monospace', color:'#fbbf24', bg:'rgba(9,13,22,0.85)', border:'rgba(245,158,11,0.5)' }),
+          transparent: true, depthWrite: false
+        })));
+        oscLabelSprite.position.set(0, 0.92, -6.2);
+        oscLabelSprite.scale.set(2.1, 0.58, 1);
+        oscLabelSprite.renderOrder = 20; oscGroup.add(oscLabelSprite);
+
+
+        const copperMat = trackMat(new THREE.MeshStandardMaterial({ color:0xd97706, roughness:0.35, metalness:0.75 }));
+        const coneGeo = trackGeo(new THREE.ConeGeometry(0.11, 0.28, 10));
+        const coneMat = trackMat(new THREE.MeshBasicMaterial({ color:0xfde047 }));
+
+        [-1, 1].forEach((side) => {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side*0.7, 0, -5.65),
+            new THREE.Vector3(side*1.4, 0, -5.0),
+            new THREE.Vector3(side*1.4, 0, -4.35)
+          ]);
+          const wireMesh = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 18, 0.055, 8, false)), copperMat);
+          oscGroup.add(wireMesh);
+          for (let k = 0; k < 2; k++) {
+            const cone = new THREE.Mesh(coneGeo, coneMat);
+            oscGroup.add(cone);
+            acWireCones.push({ mesh: cone, curve, side, offset: k*0.5 });
+          }
+        });
+        scene.add(oscGroup);
+      }
+
+      function buildElectricFieldLines() {
+        eLinesGroup = new THREE.Group();
+        const gapSpan3D = GAP_WIDTH_M * SCENE_SCALE * 0.82;
+        const shaftLen = gapSpan3D * 0.62;
+        const headLen = gapSpan3D * 0.38;
+        const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.018, shaftLen, 6));
+        shaftGeo.rotateZ(-Math.PI/2);
+        const headGeo = trackGeo(new THREE.ConeGeometry(0.055, headLen, 8));
+        headGeo.rotateZ(-Math.PI/2);
+        const eMat = trackMat(new THREE.MeshBasicMaterial({ color:0xf59e0b, transparent:true, opacity:0.78 }));
+
+        const zCount = 11;
+        const yLevels = [-0.26, 0, 0.26];
+        const zLimit = R_DEE_M * SCENE_SCALE * 0.88;
+
+        for (let yi = 0; yi < yLevels.length; yi++) {
+          for (let zi = 0; zi < zCount; zi++) {
+            const z = -zLimit + (2*zLimit*zi) / (zCount - 1);
+            const arrow = new THREE.Group();
+            const shaft = new THREE.Mesh(shaftGeo, eMat);
+            shaft.position.x = -headLen*0.5;
+            const head = new THREE.Mesh(headGeo, eMat);
+            head.position.x = shaftLen*0.5;
+            arrow.add(shaft, head);
+            arrow.position.set(0, yLevels[yi], z);
+            eLinesGroup.add(arrow);
+            eLineArrows.push(arrow);
+          }
+        }
+        scene.add(eLinesGroup);
+      }
+
+            function createVectorBadgeTexture(letter, opts = {}) {
+        const w = opts.w || 160, h = opts.h || 84;
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        if (opts.bg) {
+          ctx.fillStyle = opts.bg;
+          ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 20); ctx.fill();
+        }
+        if (opts.border) {
+          ctx.strokeStyle = opts.border;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 20); ctx.stroke();
+        }
+        ctx.font = opts.font || '700 42px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = opts.color || '#ffffff';
+        ctx.fillText(letter, w / 2, h / 2 + 5);
+
+        const lw = ctx.measureText(letter).width;
+        const ax1 = w / 2 - lw * 0.55;
+        const ax2 = w / 2 + lw * 0.65;
+        const ay = h / 2 - 22;
+        ctx.strokeStyle = opts.color || '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ax1, ay);
+        ctx.lineTo(ax2, ay);
+        ctx.moveTo(ax2 - 7, ay - 5);
+        ctx.lineTo(ax2, ay);
+        ctx.lineTo(ax2 - 7, ay + 5);
+        ctx.stroke();
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return trackTex(tex);
+      }
+
+      function buildExternalEVector() {
+        extEArrowGroup = new THREE.Group();
+        extEArrowGroup.position.set(0, 0.65, 5.2);
+        const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.055, 0.055, 1.3, 10));
+        shaftGeo.rotateZ(-Math.PI/2);
+        const headGeo = trackGeo(new THREE.ConeGeometry(0.16, 0.42, 12));
+        headGeo.rotateZ(-Math.PI/2);
+        const mat = trackMat(new THREE.MeshStandardMaterial({ color:0xf59e0b, emissive:0xd97706, emissiveIntensity:0.6 }));
+        const shaft = new THREE.Mesh(shaftGeo, mat); shaft.position.x = -0.2;
+        const head = new THREE.Mesh(headGeo, mat); head.position.x = 0.62;
+        extEArrowGroup.add(shaft, head);
+
+        texERight = createVectorBadgeTexture('E', { color:'#fbbf24', bg:'rgba(9,13,22,0.85)', border:'#f59e0b' });
+        texELeft = texERight;
+
+        extESprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({ map:texERight, transparent:true, depthWrite:false })));
+        extESprite.position.set(0, 0.65, 0);
+        extESprite.scale.set(1.1, 0.58, 1);
+        extESprite.renderOrder = 20;
+        extEArrowGroup.add(extESprite);
+        scene.add(extEArrowGroup);
+      }
+
+      function buildExternalBVector() {
+        extBArrowGroup = new THREE.Group();
+        extBArrowGroup.position.set(4.5, 0.6, 3.5);
+
+        const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.055, 0.055, 2.4, 10));
+        const headGeo = trackGeo(new THREE.ConeGeometry(0.16, 0.42, 12));
+        const mat = trackMat(new THREE.MeshStandardMaterial({ color:0x22d3ee, emissive:0x0891b2, emissiveIntensity:0.6 }));
+
+        const shaft = new THREE.Mesh(shaftGeo, mat);
+        shaft.position.y = 0;
+        const head = new THREE.Mesh(headGeo, mat);
+        head.position.y = 1.4;
+        extBArrowGroup.add(shaft, head);
+
+        const texB = createVectorBadgeTexture('B', {
+          color: '#67e8f9', bg: 'rgba(9,13,22,0.85)', border: '#22d3ee'
+        });
+        const sprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({ map: texB, transparent: true, depthWrite: false })));
+        sprite.position.set(0, 1.9, 0);
+        sprite.scale.set(1.1, 0.58, 1);
+        sprite.renderOrder = 20;
+        extBArrowGroup.add(sprite);
+        scene.add(extBArrowGroup);
+      }
+
+
+                  function wrapCanvasText(ctx, text, maxWidth) {
+        const words = text.split(/\s+/);
+        const lines = [];
+        let current = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = current ? current + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width <= maxWidth || !current) {
+            current = test;
+          } else {
+            lines.push(current);
+            current = words[i];
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+      
+            function drawTextWithOverheadVectors(ctx, text, centerX, centerY) {
+        const cleanText = text.replace(/([EB])→/g, '$1');
+        const totalW = ctx.measureText(cleanText).width;
+        let x = centerX - totalW / 2;
+        const parts = text.split(/([EB]→)/g);
+
+        ctx.save();
+        ctx.textAlign = 'left';
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i];
+          if (!part) continue;
+          if (part === 'E→' || part === 'B→') {
+            const letter = part[0];
+            const lw = ctx.measureText(letter).width;
+            ctx.fillText(letter, x, centerY);
+
+            // Draw mini overhead arrow above the letter
+            const ax1 = x + 1;
+            const ax2 = x + lw + 3;
+            const ay = centerY - 14;
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(ax1, ay);
+            ctx.lineTo(ax2, ay);
+            ctx.moveTo(ax2 - 4, ay - 3);
+            ctx.lineTo(ax2, ay);
+            ctx.lineTo(ax2 - 4, ay + 3);
+            ctx.stroke();
+
+            x += lw;
+          } else {
+            ctx.fillText(part, x, centerY);
+            x += ctx.measureText(part).width;
+          }
+        }
+        ctx.restore();
+      }
+
+      
+      
+      
+      
+      function buildLabels() {
+        labelGroup = new THREE.Group();
+        labelGroup.visible = false;
+
+        function makeLabel(title, desc, x, y, z, scaleW) {
+          const w = 760;
+          const padX = 36;
+          const maxTextW = w - padX * 2;
+          const measureCanvas = document.createElement('canvas');
+          const mCtx = measureCanvas.getContext('2d');
+
+          mCtx.font = '700 32px Inter, sans-serif';
+          const titleLines = wrapCanvasText(mCtx, title, maxTextW);
+          mCtx.font = '500 22px Inter, sans-serif';
+          const descLines = wrapCanvasText(mCtx, desc, maxTextW);
+
+          const titleLineH = 38;
+          const descLineH = 29;
+          const topPad = 24;
+          const gapAfterTitle = 10;
+          const bottomPad = 24;
+          const h = Math.max(
+            136,
+            topPad + titleLines.length * titleLineH + gapAfterTitle + descLines.length * descLineH + bottomPad
+          );
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+
+          ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(8, 8, w - 16, h - 16, 18);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(8, 8, w - 16, h - 16, 18);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 32px Inter, sans-serif';
+          let cursorY = topPad + titleLineH * 0.5;
+          for (let i = 0; i < titleLines.length; i++) {
+            ctx.fillText(titleLines[i], w / 2, cursorY);
+            cursorY += titleLineH;
+          }
+
+          cursorY += gapAfterTitle - titleLineH * 0.5 + descLineH * 0.5;
+                    ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 22px Inter, sans-serif';
+          for (let i = 0; i < descLines.length; i++) {
+            drawTextWithOverheadVectors(ctx, descLines[i], w / 2, cursorY);
+            cursorY += descLineH;
+          }
+
+
+          const tex = trackTex(new THREE.CanvasTexture(canvas));
+          tex.needsUpdate = true;
+
+          const sprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            depthWrite: false
+          })));
+          sprite.position.set(x, y, z);
+          sprite.scale.set(scaleW, scaleW * (h / w), 1);
+          sprite.renderOrder = 25;
+          labelGroup.add(sprite);
+        }
+
+        makeLabel(
+          'Dee (Left)',
+          'D-shaped Hollow Metal shell; E→ = 0 (∴ No Work), polarity flips with AC',
+          -2.8, 1.9, 0, 4.6
+        );
+        makeLabel(
+          'Dee (Right)',
+          'D-shaped Hollow Metal shell; E→ = 0 (∴ No Work), polarity flips with AC',
+          2.8, 1.9, 0, 4.6
+        );
+        makeLabel(
+          'Gap',
+          'E→ is just here; linear acceleration (& work done) of particle happens here',
+          0, -1.6, 2.8, 4.4
+        );
+        makeLabel(
+          'Vacuum Chamber (10⁻³ mmHg)',
+          'Low pressure prevents charged particle to collide with air molecules; particle shoots tangentially at full radius (R)',
+          3.2, 3.55, -3.8, 5.0
+        );
+        makeLabel(
+          'AC Source',
+          'Alternating source that creates the E→ and flips it continuously in sync',
+          0, 1.6, -6.2, 4.4
+        );
+        makeLabel(
+          'Electromagnet (N)',
+          'Creates uniform B→ field, causes circular motion of particles',
+          0, 12.1, 0, 4.6
+        );
+        makeLabel(
+          'Electromagnet (S)',
+          'Creates uniform B→ field, causes circular motion of particles',
+          0, -12.1, 0, 4.6
+        );
+
+        scene.add(labelGroup);
+      }
+
+
+      function buildMagnetCuboids() {
+        magGroup = new THREE.Group();
+        const R3D = R_DEE_M * SCENE_SCALE;
+        const halfW = R3D * 1.15, halfD = R3D * 1.15, halfH = 0.55;
+        const offsetY = 10.4;
+
+        const bodyMatN = trackMat(new THREE.MeshStandardMaterial({ color:0x1e3a8a, roughness:0.55, metalness:0.35 }));
+        const bodyMatS = trackMat(new THREE.MeshStandardMaterial({ color:0x7f1d1d, roughness:0.55, metalness:0.35 }));
+        const geo = trackGeo(new THREE.BoxGeometry(halfW*2, halfH*2, halfD*2));
+        const edgeGeo = trackGeo(new THREE.EdgesGeometry(geo));
+        const edgeMat = trackMat(new THREE.LineBasicMaterial({ color:0x38bdf8, transparent:true, opacity:0.5 }));
+
+        const topMagnet = new THREE.Mesh(geo, bodyMatN);
+        topMagnet.position.set(0, offsetY, 0);
+        topMagnet.renderOrder = 3; magGroup.add(topMagnet);
+        const topEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+        topEdges.position.copy(topMagnet.position); magGroup.add(topEdges);
+
+        const botMagnet = new THREE.Mesh(geo, bodyMatS);
+        botMagnet.position.set(0, -offsetY, 0);
+        botMagnet.renderOrder = 3; magGroup.add(botMagnet);
+        const botEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+        botEdges.position.copy(botMagnet.position); magGroup.add(botEdges);
+
+        // Inner-face sticker decals
+        const decalSize = 3.2;
+        const nFaceTex = createTextTexture('N', { w:256, h:256, font:'700 200px Inter, sans-serif', color:'#bfdbfe', bg:'rgba(9,13,22,0.35)', border:'rgba(56,189,248,0.55)' });
+        const nFacePlane = new THREE.Mesh(
+          trackGeo(new THREE.PlaneGeometry(decalSize, decalSize)),
+          trackMat(new THREE.MeshBasicMaterial({ map:nFaceTex, transparent:true, depthWrite:false, side:THREE.FrontSide }))
+        );
+        nFacePlane.rotation.x = Math.PI / 2;
+        nFacePlane.position.set(0, offsetY - halfH - 0.01, 0);
+        nFacePlane.renderOrder = 20;
+        magGroup.add(nFacePlane);
+
+        const sFaceTex = createTextTexture('S', { w:256, h:256, font:'700 200px Inter, sans-serif', color:'#fecaca', bg:'rgba(9,13,22,0.35)', border:'rgba(244,63,94,0.55)' });
+        const sFacePlane = new THREE.Mesh(
+          trackGeo(new THREE.PlaneGeometry(decalSize, decalSize)),
+          trackMat(new THREE.MeshBasicMaterial({ map:sFaceTex, transparent:true, depthWrite:false, side:THREE.FrontSide }))
+        );
+        sFacePlane.rotation.x = -Math.PI / 2;
+        sFacePlane.position.set(0, -offsetY + halfH + 0.01, 0);
+        sFacePlane.renderOrder = 20;
+        magGroup.add(sFacePlane);
+
+        scene.add(magGroup);
+      }
+
+      function buildMagneticField() {
+        bFieldGroup = new THREE.Group();
+        const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 3, 7));
+        const headGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.26, 8));
+        const bMat = trackMat(new THREE.MeshBasicMaterial({ color:0x22d3ee, transparent:true, opacity:0.42 }));
+
+        const rings = isMobile
+          ? [{ r:1.5, n:6 }, { r:3.1, n:10 }, { r:4.1, n:12 }]
+          : [{ r:1.2, n:6 }, { r:2.3, n:12 }, { r:3.3, n:14 }, { r:4.15, n:16 }];
+
+        rings.forEach((ring) => {
+          for (let i = 0; i < ring.n; i++) {
+            const ang = (i/ring.n)*Math.PI*2 + 0.15;
+            const x = Math.cos(ang)*ring.r, z = Math.sin(ang)*ring.r;
+            if (Math.abs(x) < GAP_HALF_M*SCENE_SCALE + 0.25) continue;
+            const arrow = new THREE.Group();
+            const shaft = new THREE.Mesh(shaftGeo, bMat);
+            const head = new THREE.Mesh(headGeo, bMat);
+            head.position.y = 1.72;
+            arrow.add(shaft, head);
+            arrow.position.set(x, 0, z);
+            bFieldGroup.add(arrow);
+            bFieldArrows.push({ group: arrow });
+          }
+        });
+        scene.add(bFieldGroup);
+        updateBFieldVisuals();
+      }
+
+      function updateBFieldVisuals() {
+        const visible = state.bOn && state.showBArrows && state.viewMode !== '2d';
+        bFieldGroup.visible = visible;
+        if (!visible) return;
+        const norm = (state.B - 0.5) / 2.0;
+        const activeFraction = 0.38 + norm * 0.62;
+        const yScale = 0.72 + norm * 0.65;
+        const total = bFieldArrows.length;
+        for (let i = 0; i < total; i++) {
+          const item = bFieldArrows[i];
+          const rank = ((i*7) % total) / total;
+          item.group.visible = rank <= activeFraction;
+          item.group.scale.set(1, yScale, 1);
+        }
+      }
+
+      function buildVacuumChamber() {
+        chamberGroup = new THREE.Group();
+        const boxW = CHAMBER_HALF_X_M*2*SCENE_SCALE;
+        const boxD = CHAMBER_HALF_Z_M*2*SCENE_SCALE;
+        const boxH = 6.0;
+
+        const boxGeo = trackGeo(new THREE.BoxGeometry(boxW, boxH, boxD));
+        const boxMat = trackMat(new THREE.MeshPhysicalMaterial({
+          color:0x6366f1, transparent:true, opacity:0.14, roughness:0.2,
+          depthWrite:false, side: THREE.DoubleSide
+        }));
+        const boxMesh = new THREE.Mesh(boxGeo, boxMat);
+        boxMesh.renderOrder = 4; chamberGroup.add(boxMesh);
+
+        const edges = new THREE.LineSegments(
+          trackGeo(new THREE.EdgesGeometry(boxGeo)),
+          trackMat(new THREE.LineBasicMaterial({ color:0x818cf8, transparent:true, opacity:0.65 }))
+        );
+        chamberGroup.add(edges);
+
+        const gaugeCyl = new THREE.Mesh(
+          trackGeo(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 20)),
+          trackMat(new THREE.MeshStandardMaterial({ color:0x334155, metalness:0.6, roughness:0.3 }))
+        );
+        gaugeCyl.position.set(-3.4, boxH*0.5+0.1, -3.4);
+        chamberGroup.add(gaugeCyl);
+
+        const gaugeSprite = new THREE.Sprite(trackMat(new THREE.SpriteMaterial({
+          map: createTextTexture('10⁻³ mmHg', { w:220, h:76, font:'600 32px JetBrains Mono, monospace', color:'#a5b4fc', bg:'rgba(9,13,22,0.88)', border:'#6366f1' }),
+          transparent: true, depthWrite: false
+        })));
+        gaugeSprite.position.set(-3.4, boxH*0.5+0.72, -3.4);
+        gaugeSprite.scale.set(1.9, 0.65, 1);
+        gaugeSprite.renderOrder = 20;
+        chamberGroup.add(gaugeSprite);
+
+                scene.add(chamberGroup);
+ }
+      function buildGapFlashPool() {
+        const ringGeo = trackGeo(new THREE.RingGeometry(0.14, 0.24, 24));
+        ringGeo.rotateX(-Math.PI/2);
+        const labelTex = createTextTexture('+qV₀', { w:192, h:80, font:'700 40px JetBrains Mono, monospace', color:'#fef08a' });
+
+        for (let i = 0; i < 6; i++) {
+          const ringMat = trackMat(new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false }));
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.visible = false; ring.renderOrder = 15;
+          scene.add(ring);
+
+          const spriteMat = trackMat(new THREE.SpriteMaterial({ map: labelTex, transparent:true, opacity:0, depthWrite:false }));
+          const sprite = new THREE.Sprite(spriteMat);
+          sprite.scale.set(1.25, 0.52, 1);
+          sprite.visible = false; sprite.renderOrder = 21;
+          scene.add(sprite);
+
+          gapFlashPool.push({ ring, ringMat, sprite, spriteMat, age:1, active:false });
+        }
+      }
+
+      function spawnGapFlash(xMeters, zMeters) {
+        if (state.viewMode === '2d') return; // disable flashes in 2D
+        for (let i = 0; i < gapFlashPool.length; i++) {
+          const slot = gapFlashPool[i];
+          if (!slot.active) {
+            slot.active = true; slot.age = 0;
+            const x3D = xMeters*SCENE_SCALE, z3D = zMeters*SCENE_SCALE;
+            slot.ring.position.set(x3D, 0.04, z3D);
+            slot.ring.scale.set(1, 1, 1);
+            slot.ring.visible = true;
+            slot.ringMat.opacity = 0.95;
+            slot.sprite.position.set(x3D, 0.4, z3D);
+            slot.sprite.visible = true;
+            slot.spriteMat.opacity = 1.0;
+            return;
+          }
+        }
+      }
+
+            function appendTrailPoint(x3D, y3D, z3D) {
+        if (trailCount >= MAX_TRAIL_POINTS) {
+          if (state.trailFadeSec >= 19.75) {
+            // Permanent trail: keep start-to-finish path by thinning every 2nd point
+            let writeIdx = 0;
+            for (let readIdx = 0; readIdx < trailCount; readIdx += 2) {
+              trailPositions[writeIdx * 3] = trailPositions[readIdx * 3];
+              trailPositions[writeIdx * 3 + 1] = trailPositions[readIdx * 3 + 1];
+              trailPositions[writeIdx * 3 + 2] = trailPositions[readIdx * 3 + 2];
+              trailBirthTimes[writeIdx] = trailBirthTimes[readIdx];
+              trailAlphas[writeIdx] = 1.0;
+              writeIdx++;
+            }
+            trailCount = writeIdx;
+          } else {
+            trailPositions.copyWithin(0, 3);
+            trailBirthTimes.copyWithin(0, 1);
+            trailAlphas.copyWithin(0, 1);
+            trailCount = MAX_TRAIL_POINTS - 1;
+          }
+        }
+        const idx = trailCount * 3;
+        trailPositions[idx] = x3D;
+        trailPositions[idx + 1] = y3D;
+        trailPositions[idx + 2] = z3D;
+        trailBirthTimes[trailCount] = state.simClock;
+        trailAlphas[trailCount] = 1.0;
+        trailCount++;
+        trailLine.geometry.setDrawRange(0, trailCount);
+        trailLine.geometry.attributes.position.needsUpdate = true;
+      }
+
+
+
+
+
+      function updateTrailFade() {
+  if (trailCount === 0) return;
+  // Trail off: hide everything
+  if (!state.trailOn) {
+    for (let i = 0; i < trailCount; i++) trailAlphas[i] = 0;
+    trailLine.geometry.attributes.aAlpha.needsUpdate = true;
+    return;
+  }
+  // 2D mode: show full trajectory (no fade)
+  if (state.viewMode === '2d') {
+    for (let i = 0; i < trailCount; i++) trailAlphas[i] = 1.0;
+    trailLine.geometry.attributes.aAlpha.needsUpdate = true;
+    return;
+  }
+  // ∞ fade: permanent trail
+  const isPermanent = state.trailFadeSec >= 19.75;
+  const fadeDur = Math.max(0.2, state.trailFadeSec);
+  const now = state.simClock;
+  for (let i = 0; i < trailCount; i++) {
+    if (isPermanent) { trailAlphas[i] = 1.0; continue; }
+    const age = now - trailBirthTimes[i];
+    const a = 1.0 - age / fadeDur;
+    trailAlphas[i] = a > 0 ? a*a : 0;
+  }
+  trailLine.geometry.attributes.aAlpha.needsUpdate = true;
+}
+
+      function clearTrail() {
+        trailCount = 0;
+        trailLine.geometry.setDrawRange(0, 0);
+      }
+
+            function updateVisuals(dtReal, nowMs) {
+        const is2d = state.viewMode === '2d';
+
+        const showParticle = state.hasParticle;
+        particleMesh.visible = showParticle;
+        particleHalo.visible = showParticle;
+        particleLabelSprite.visible = showParticle;
+        if (showParticle) {
+          particleMesh.position.set(state.x*SCENE_SCALE, 0, state.z*SCENE_SCALE);
+          particleHalo.position.copy(particleMesh.position);
+          particleLabelSprite.position.set(particleMesh.position.x, particleMesh.position.y + 0.35, particleMesh.position.z);
+        }
+
+        updateTrailFade();
+
+        const cosRF = Math.cos(state.rfPhase);
+        const eRight = cosRF >= 0;
+
+        if (state.acOn) {
+          const leftHex = eRight ? 0xf43f5e : 0x38bdf8;
+          const rightHex = eRight ? 0x38bdf8 : 0xf43f5e;
+          leftDeeMat.color.setHex(leftHex);
+          leftDeeEdgeMat.color.setHex(leftHex);
+          rightDeeMat.color.setHex(rightHex);
+          rightDeeEdgeMat.color.setHex(rightHex);
+          leftPolSprite.visible = !is2d;
+          rightPolSprite.visible = !is2d;
+          leftPolSprite.material.map = eRight ? texPlus : texMinus;
+          rightPolSprite.material.map = eRight ? texMinus : texPlus;
+        } else {
+          leftDeeMat.color.setHex(0x64748b);
+          leftDeeEdgeMat.color.setHex(0x94a3b8);
+          rightDeeMat.color.setHex(0x64748b);
+          rightDeeEdgeMat.color.setHex(0x94a3b8);
+          leftPolSprite.visible = false;
+          rightPolSprite.visible = false;
+        }
+
+        // E lines
+        const showE = state.acOn && state.showEArrows && !is2d;
+        eLinesGroup.visible = showE;
+        if (showE) {
+          const rotY = eRight ? 0 : Math.PI;
+          const mag = 0.45 + 0.55*Math.abs(cosRF);
+          for (let i = 0; i < eLineArrows.length; i++) {
+            eLineArrows[i].rotation.y = rotY;
+            eLineArrows[i].scale.set(mag, 1, 1);
+          }
+        }
+
+                extEArrowGroup.visible = state.acOn && state.showEArrows && !is2d;
+        if (extEArrowGroup.visible) {
+          extEArrowGroup.rotation.y = eRight ? 0 : Math.PI;
+        }
+
+
+        // External B arrow
+        if (extBArrowGroup) extBArrowGroup.visible = state.bOn && state.showBArrows && !is2d;
+
+        // AC LED + cones
+        if (state.acOn) {
+          const pulse = 0.85 + 0.65*Math.sin(nowMs * 0.008);
+          acLedMat.color.setHex(0x10b981);
+          acLedMat.emissive.setHex(0x10b981);
+          acLedMat.emissiveIntensity = pulse;
+          const baseT = (nowMs*0.00075) % 1;
+          for (let i = 0; i < acWireCones.length; i++) {
+            const c = acWireCones[i];
+            c.mesh.visible = !is2d;
+            const forward = (c.side < 0) ? eRight : !eRight;
+            let u = (baseT + c.offset) % 1;
+            if (!forward) u = 1 - u;
+            c.curve.getPoint(u, tmpVec3A);
+            c.curve.getTangent(u, tmpVec3B);
+            if (!forward) tmpVec3B.negate();
+            c.mesh.position.copy(tmpVec3A);
+            tmpVec3B.add(tmpVec3A);
+            c.mesh.lookAt(tmpVec3B);
+            c.mesh.rotateX(Math.PI*0.5);
+          }
+        } else {
+          acLedMat.color.setHex(0x334155);
+          acLedMat.emissive.setHex(0x000000);
+          acLedMat.emissiveIntensity = 0;
+          for (let i = 0; i < acWireCones.length; i++) acWireCones[i].mesh.visible = false;
+        }
+
+        chamberGroup.visible = state.showChamber && !is2d;
+        if (magGroup) magGroup.visible = state.showMagnets && !is2d;
+        deeZeroLabelSprites.forEach(s => { s.visible = !is2d; });
+        if (oscLabelSprite) oscLabelSprite.visible = !is2d;
+        
+
+
+        updateBFieldVisuals();
+
+        for (let i = 0; i < gapFlashPool.length; i++) {
+          const slot = gapFlashPool[i];
+          if (!slot.active) continue;
+          slot.age += dtReal;
+          if (slot.age >= 1) {
+            slot.active = false;
+            slot.ring.visible = false;
+            slot.sprite.visible = false;
+          } else {
+            const p = slot.age;
+            const ringScale = 1 + p*2.6;
+            slot.ring.scale.set(ringScale, ringScale, ringScale);
+            slot.ringMat.opacity = (1-p)*0.9;
+            slot.sprite.position.y = 0.4 + p*1.15;
+            slot.spriteMat.opacity = 1 - p;
+          }
+        }
+
+        if (camAnim.active) {
+          const t = Math.min(1, (nowMs - camAnim.startTime) / camAnim.duration);
+          const ease = 1 - Math.pow(1-t, 3);
+          camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+          controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+          if (t >= 1) camAnim.active = false;
+        }
+
+        if (!is2d) controls.update();
+      }
+
+      /* =====================================================================
+         TELEMETRY
+         ===================================================================== */
+      const elFreq = document.getElementById('val-freq');
+      const elKe = document.getElementById('val-ke');
+      const elKeMini = document.getElementById('val-ke-mini');
+      const elV = document.getElementById('val-v');
+      const elR = document.getElementById('val-r');
+      const elTurns = document.getElementById('val-turns');
+      const elForce = document.getElementById('val-force');
+
+      function updateTelemetry() {
+        const speed = Math.sqrt(state.vx*state.vx + state.vz*state.vz);
+        const keMeV = (0.5 * state.m * speed * speed) / MEV_TO_J;
+        const rCm = Math.sqrt(state.x*state.x + state.z*state.z) * 100;
+
+        elFreq.textContent = `${(state.fc/1e6).toFixed(2)} MHz`;
+        elKe.textContent = `${keMeV.toFixed(2)} MeV`;
+        if (elKeMini) elKeMini.textContent = `${keMeV.toFixed(2)} MeV`;
+        elV.textContent = `${(speed/1e7).toFixed(2)}×10⁷ m/s`;
+        elR.textContent = `${rCm.toFixed(1)} cm`;
+        elTurns.textContent = `${state.turnsCompleted}`;
+
+        // Short one-liners (cell has fixed min-height so text length never shifts layout)
+        if (state.shotFired) {
+          elForce.textContent = 'Particle ejected — coasting';
+        } else if (!state.bOn && !state.acOn) {
+          elForce.textContent = 'No fields — coasting (F = 0)';
+        } else if (!state.bOn) {
+          elForce.textContent = Math.abs(state.x) <= GAP_HALF_M
+            ? 'Electric only (B off — no bending)'
+            : 'No force — B off, flying straight';
+        } else if (Math.abs(state.x) <= GAP_HALF_M) {
+          elForce.textContent = state.acOn
+            ? 'Electric + Magnetic (gap)'
+            : 'Magnetic only — AC off';
+        } else {
+          elForce.textContent = 'Magnetic only (E = 0 inside Dee)';
+        }
+      }
+
+      /* =====================================================================
+         UI
+         ===================================================================== */
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const lblPlayPause = document.getElementById('lblPlayPause');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const shotBanner = document.getElementById('shot-banner');
+      const shotDetail = document.getElementById('shot-detail');
+      const bOffTooltip = document.getElementById('b-off-tooltip');
+      const telemetryCard = document.getElementById('telemetry-card');
+
+      function showToast(msg, type = 'info', duration = 3000) {
+        const containerEl = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        containerEl.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => {
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 260);
+        }, duration);
+      }
+
+      function showShotBanner() {
+  shotDetail.textContent = `Final Energy: ${state.shotEnergyMeV.toFixed(2)} MeV · ${state.shotTurns} revolutions`;
+  shotBanner.classList.add('visible');
+  if (window.__repositionBanner) window.__repositionBanner();
+}
+      
+      
+      
+      function hideShotBanner() { shotBanner.classList.remove('visible'); }
+
+            function syncPlayPauseBtn() {
+        if (!state.hasParticle) {
+          lblPlayPause.textContent = 'Start';
+          iconPlay.style.display = '';
+          iconPause.style.display = 'none';
+          btnPlayPause.classList.remove('btn-primary', 'btn-emerald');
+          return;
+        }
+        if (state.playing) {
+          lblPlayPause.textContent = 'Pause';
+          iconPause.style.display = '';
+          iconPlay.style.display = 'none';
+        } else {
+          lblPlayPause.textContent = !state.hasStarted ? 'Start' : 'Resume';
+          iconPlay.style.display = '';
+          iconPause.style.display = 'none';
+        }
+        btnPlayPause.classList.toggle('btn-primary', state.playing);
+        btnPlayPause.classList.toggle('btn-emerald', !state.playing);
+      }
+
+      function injectParticle(autoStart = true) {
+        updateCachedProps();
+        const vInit = Math.sqrt((2 * INIT_KE_MEV * MEV_TO_J) / state.m);
+        state.hasParticle = true;
+        state.hasStarted = autoStart;
+        state.x = 0; state.z = -0.002;
+        state.vx = vInit; state.vz = 0;
+        state.rfPhase = computeRfPhase(state.x, state.z);
+        state.totalAngle = 0; state.turnsCompleted = 0;
+        state.shotFired = false;
+        state.shotEnergyMeV = 0; state.shotTurns = 0;
+        hideShotBanner();
+        state.playing = autoStart;
+        syncPlayPauseBtn();
+        clearTrail();
+        if (autoStart) {
+          appendTrailPoint(state.x * SCENE_SCALE, 0, state.z * SCENE_SCALE);
+        }
+      }
+
+      function clearParticleSelection() {
+        state.hasParticle = false;
+        state.hasStarted = false;
+        state.playing = false;
+        state.shotFired = false;
+        state.totalAngle = 0;
+        state.turnsCompleted = 0;
+        hideShotBanner();
+        clearTrail();
+        document.querySelectorAll('.particle-btn').forEach((btn) => btn.classList.remove('active'));
+        if (particleMesh) particleMesh.visible = false;
+        if (particleHalo) particleHalo.visible = false;
+        if (particleLabelSprite) particleLabelSprite.visible = false;
+        syncPlayPauseBtn();
+      }
+
+      function setSpecies(key) {
+        if (state.hasParticle && state.speciesKey === key) {
+          clearParticleSelection();
+          return;
+        }
+        state.speciesKey = key;
+        const sp = SPECIES[key];
+        document.querySelectorAll('.particle-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.species === key);
+        });
+        particleMesh.material.color.setHex(sp.colorHex);
+        particleMesh.material.emissive.setHex(sp.colorHex);
+        particleHalo.material.color.setHex(sp.colorHex);
+        trailMat.uniforms.uColor.value.setHex(sp.colorHex);
+
+        const oldTex = particleLabelSprite.material.map;
+        particleLabelSprite.material.map = createTextTexture(sp.symbol, {
+          w: 128, h: 128, font: '700 68px JetBrains Mono, monospace', color: '#ffffff'
+        });
+        particleLabelSprite.material.needsUpdate = true;
+        if (oldTex) oldTex.dispose();
+        injectParticle(state.hasStarted);
+      }
+
+      function applyViewMode() {
+        const is2d = state.viewMode === '2d';
+
+        document.getElementById('btn-view-3d').classList.toggle('active', !is2d);
+        document.getElementById('btn-view-2d').classList.toggle('active', is2d);
+
+        const isLandscape = document.body.classList.contains('mode-landscape');
+        if (isLandscape) {
+          container.style.display = 'block';
+          container2d.style.display = 'block';
+        } else {
+          container.style.display = is2d ? 'none' : 'block';
+          container2d.style.display = is2d ? 'block' : 'none';
+        }
+
+        if (magGroup) magGroup.visible = state.showMagnets && !is2d;
+        chamberGroup.visible = state.showChamber && !is2d;
+        bFieldGroup.visible = state.bOn && state.showBArrows && !is2d;
+        if (extBArrowGroup) extBArrowGroup.visible = state.bOn && state.showBArrows && !is2d;
+        eLinesGroup.visible = state.acOn && state.showEArrows && !is2d;
+        extEArrowGroup.visible = state.acOn && state.showEArrows && !is2d;
+        if (oscLabelSprite) oscLabelSprite.visible = !is2d;
+        deeZeroLabelSprites.forEach(s => { s.visible = !is2d; });
+        if (labelGroup && labelGroup.visible) {
+          labelGroup.children.forEach(s => { s.visible = !is2d; });
+        }
+        leftPolSprite.visible = state.acOn && !is2d;
+        rightPolSprite.visible = state.acOn && !is2d;
+      }
+
+
+
+      function bindUI() {
+              btnPlayPause.addEventListener('click', () => {
+          if (!state.hasParticle) {
+            injectParticle(true);
+            return;
+          }
+          if (state.shotFired) {
+            injectParticle(true);
+            return;
+          }
+          state.hasStarted = true;
+          state.playing = !state.playing;
+          if (state.playing && trailCount === 0 && (state.bOn || state.shotFired)) {
+            appendTrailPoint(state.x * SCENE_SCALE, 0, state.z * SCENE_SCALE);
+          }
+          syncPlayPauseBtn();
+        });
+                let pinchStartDist = 0;
+        let pinchStartOrtho = state.orthoSize2d;
+        let isDragging2d = false;
+        let dragLastX = 0;
+        let dragLastY = 0;
+
+                function pan2dByPixels(dxPx, dyPx) {
+          const rect = canvas2d.getBoundingClientRect();
+          if (!rect.height) return;
+          const worldPerPx = (state.orthoSize2d * 2) / rect.height;
+          state.panX2d -= dxPx * worldPerPx;
+          state.panZ2d -= dyPx * worldPerPx;
+          onResize();
+        }
+
+
+        canvas2d.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY > 0 ? 1.1 : 0.9;
+          state.orthoSize2d = Math.max(4, Math.min(24, state.orthoSize2d * factor));
+          onResize();
+        }, { passive: false });
+
+        canvas2d.addEventListener('mousedown', (e) => {
+          isDragging2d = true;
+          dragLastX = e.clientX;
+          dragLastY = e.clientY;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!isDragging2d) return;
+          pan2dByPixels(e.clientX - dragLastX, e.clientY - dragLastY);
+          dragLastX = e.clientX;
+          dragLastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => {
+          isDragging2d = false;
+        });
+
+        canvas2d.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            isDragging2d = true;
+            dragLastX = e.touches[0].clientX;
+            dragLastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            isDragging2d = false;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            pinchStartDist = Math.hypot(dx, dy);
+            pinchStartOrtho = state.orthoSize2d;
+          }
+        }, { passive: true });
+        canvas2d.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && isDragging2d) {
+            pan2dByPixels(e.touches[0].clientX - dragLastX, e.touches[0].clientY - dragLastY);
+            dragLastX = e.touches[0].clientX;
+            dragLastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2 && pinchStartDist > 0) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0) {
+              state.orthoSize2d = Math.max(4, Math.min(24, pinchStartOrtho * (pinchStartDist / dist)));
+              onResize();
+            }
+          }
+        }, { passive: true });
+        canvas2d.addEventListener('touchend', () => {
+          isDragging2d = false;
+          pinchStartDist = 0;
+        }, { passive: true });
+
+
+
+
+        // Inject
+        document.getElementById('btn-reset-top').addEventListener('click', injectParticle);
+
+        // Species
+        document.querySelectorAll('.particle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setSpecies(btn.dataset.species));
+        });
+
+        // Speed
+        const sliderSpeed = document.getElementById('slider-speed');
+        const valSpeed = document.getElementById('val-speed');
+        sliderSpeed.addEventListener('input', () => {
+          state.speed = parseFloat(sliderSpeed.value);
+          valSpeed.textContent = `${state.speed.toFixed(2)}×`;
+        });
+
+                // B slider
+        const sliderB = document.getElementById('slider-b');
+        const valB = document.getElementById('val-b');
+        sliderB.addEventListener('input', () => {
+  state.B = parseFloat(sliderB.value);
+  valB.value = `${state.B.toFixed(2)} T`;
+  updateCachedProps();
+  updateBFieldVisuals();
+});
+valB.addEventListener('change', () => {
+  const v = parseFloat(valB.value);
+  if (isFinite(v)) {
+    const c = Math.max(0.5, Math.min(2.5, v));
+    state.B = c;
+    sliderB.value = c;
+    valB.value = `${c.toFixed(2)} T`;
+    updateCachedProps();
+    updateBFieldVisuals();
+  } else {
+    valB.value = `${state.B.toFixed(2)} T`;
+  }
+});
+
+valB.addEventListener('keydown', (e) => { if (e.key === 'Enter') valB.blur(); });
+
+                // Homepage B toggle (physics)
+        let bOffHideTimer = null;
+        let bOffFadeTimer = null;
+                document.getElementById('btn-toggle-b').addEventListener('click', () => {
+          state.bOn = !state.bOn;
+          const btn = document.getElementById('btn-toggle-b');
+          btn.innerHTML = state.bOn ? '<span class="vec">B</span>: ON' : '<span class="vec">B</span>: OFF';
+
+          btn.classList.toggle('inactive', !state.bOn);
+          btn.setAttribute('aria-pressed', state.bOn);
+
+          clearTimeout(bOffFadeTimer);
+          clearTimeout(bOffHideTimer);
+          if (!state.bOn) {
+            bOffTooltip.classList.remove('fading');
+            bOffTooltip.classList.add('visible');
+            if (window.__repositionBanner) window.__repositionBanner();
+            bOffFadeTimer = setTimeout(() => bOffTooltip.classList.add('fading'), 4700);
+            bOffHideTimer = setTimeout(() => {
+              bOffTooltip.classList.remove('visible', 'fading');
+            }, 5000);
+          } else {
+            bOffTooltip.classList.remove('visible', 'fading');
+          }
+
+          updateBFieldVisuals();
+          if (extBArrowGroup) extBArrowGroup.visible = state.bOn && state.showBArrows && state.viewMode !== '2d';
+        });
+
+
+        // Homepage AC toggle (physics)
+        document.getElementById('btn-toggle-ac').addEventListener('click', () => {
+          state.acOn = !state.acOn;
+          const btn = document.getElementById('btn-toggle-ac');
+          btn.textContent = state.acOn ? 'AC: ON' : 'AC: OFF';
+          btn.classList.toggle('inactive', !state.acOn);
+          btn.setAttribute('aria-pressed', state.acOn);
+        });
+
+        // View mode
+        document.getElementById('btn-view-3d').addEventListener('click', () => {
+          state.viewMode = 'top'; applyViewMode();
+        });
+        document.getElementById('btn-view-2d').addEventListener('click', () => {
+          state.viewMode = '2d'; applyViewMode();
+        });
+
+        // Telemetry collapse
+        const btnCloseTel = document.getElementById('btn-close-telemetry');
+        btnCloseTel.addEventListener('click', () => {
+          const collapsed = telemetryCard.classList.toggle('collapsed');
+          btnCloseTel.textContent = collapsed ? '+' : '×';
+          btnCloseTel.setAttribute('aria-label', collapsed ? 'Expand telemetry' : 'Collapse telemetry');
+        });
+
+        // Shot banner close
+        document.getElementById('btn-shot-close').addEventListener('click', hideShotBanner);
+
+        // Labels toggle
+        const btnLabel = document.getElementById('btn-icon-label');
+        btnLabel.addEventListener('click', () => {
+          if (!labelGroup) return;
+          labelGroup.visible = !labelGroup.visible;
+          btnLabel.classList.toggle('active', labelGroup.visible);
+        });
+
+        // Settings modal
+        const settingsModal = document.getElementById('settings-modal');
+        document.getElementById('btn-icon-settings').addEventListener('click', () => {
+          // Sync buttons to state
+          syncSettingsButtons();
+          settingsModal.style.display = 'flex';
+        });
+        document.getElementById('btn-settings-close').addEventListener('click', () => {
+          settingsModal.style.display = 'none';
+        });
+        settingsModal.addEventListener('click', (e) => {
+          if (e.target === settingsModal) settingsModal.style.display = 'none';
+        });
+
+        // B arrows (visual)
+        document.getElementById('btn-settings-b').addEventListener('click', () => {
+          state.showBArrows = !state.showBArrows;
+          syncSettingsButtons();
+          updateBFieldVisuals();
+          if (extBArrowGroup) extBArrowGroup.visible = state.bOn && state.showBArrows && state.viewMode !== '2d';
+        });
+
+        // E arrows (visual)
+        document.getElementById('btn-settings-ac').addEventListener('click', () => {
+          state.showEArrows = !state.showEArrows;
+          syncSettingsButtons();
+        });
+
+        // Magnets
+        document.getElementById('btn-settings-magnets').addEventListener('click', () => {
+          state.showMagnets = !state.showMagnets;
+          syncSettingsButtons();
+          if (magGroup) magGroup.visible = state.showMagnets && state.viewMode !== '2d';
+        });
+
+        // Chamber
+        document.getElementById('btn-settings-chamber').addEventListener('click', () => {
+          state.showChamber = !state.showChamber;
+          syncSettingsButtons();
+        });
+
+            // V0 slider
+        const sliderV0 = document.getElementById('slider-v0');
+        const valV0 = document.getElementById('val-v0');
+        sliderV0.addEventListener('input', () => {
+  state.V0 = parseFloat(sliderV0.value) * 1000;
+  valV0.value = `${parseFloat(sliderV0.value).toFixed(0)} kV`;
+});
+valV0.addEventListener('change', () => {
+  const v = parseFloat(valV0.value);
+  if (isFinite(v)) {
+    const c = Math.max(100, Math.min(800, v));
+    state.V0 = c * 1000;
+    sliderV0.value = c;
+    valV0.value = `${c.toFixed(0)} kV`;
+  } else {
+    valV0.value = `${(state.V0 / 1000).toFixed(0)} kV`;
+  }
+});
+
+valV0.addEventListener('keydown', (e) => { if (e.key === 'Enter') valV0.blur(); });
+
+
+
+// Collapse control stack
+function repositionCollapseBtn() {
+  const btn = document.getElementById('btn-collapse-stack');
+  const iconStack = document.getElementById('icon-stack');
+  const stack = document.getElementById('control-stack');
+  const iconR = iconStack.getBoundingClientRect();
+  const stackR = stack.getBoundingClientRect();
+  btn.style.top = `${iconR.top + iconR.height / 2}px`;
+  btn.style.left = `${stackR.left + stackR.width / 2}px`;
+  btn.style.transform = 'translate(-50%, -50%)';
+}
+repositionCollapseBtn();
+window.addEventListener('resize', repositionCollapseBtn);
+new MutationObserver(repositionCollapseBtn).observe(
+  document.getElementById('control-stack'),
+  { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }
+);
+
+document.getElementById('btn-collapse-stack').addEventListener('click', () => {
+  document.getElementById('control-stack').classList.toggle('collapsed');
+  document.getElementById('stack-header').classList.toggle('collapsed');
+  document.getElementById('btn-collapse-stack').classList.toggle('flipped');
+  setTimeout(() => {
+    if (window.__repositionBanner) window.__repositionBanner();
+    repositionCollapseBtn();
+  }, 280);
+});
+
+
+
+
+        // Trail fade
+        
+        const sliderFade = document.getElementById('slider-fade-settings');
+const valFade = document.getElementById('val-fade-settings');
+const trailFadeRow = document.getElementById('trail-fade-row');
+
+function updateFadeBadgeUI() {
+  const isInf = state.trailFadeSec >= 19.75;
+  valFade.value = isInf ? '∞' : `${state.trailFadeSec.toFixed(1)} s`;
+  valFade.style.fontSize = isInf ? '17px' : '';
+}
+sliderFade.addEventListener('input', () => {
+  state.trailFadeSec = parseFloat(sliderFade.value);
+  updateFadeBadgeUI();
+});
+
+
+valFade.addEventListener('change', () => {
+  const raw = valFade.value.trim();
+  if (raw === '∞' || raw === 'inf' || raw === '∞ s') {
+    state.trailFadeSec = 20;
+    sliderFade.value = 20;
+    valFade.value = '∞';
+    return;
+  }
+  const v = parseFloat(raw);
+  if (isFinite(v)) {
+    const clamped = Math.max(1, Math.min(20, v));
+    state.trailFadeSec = clamped;
+    sliderFade.value = clamped;
+    valFade.value = clamped >= 19.75 ? '∞' : clamped.toFixed(1);
+  } else {
+    valFade.value = state.trailFadeSec >= 19.75 ? '∞' : state.trailFadeSec.toFixed(1);
+  }
+});
+valFade.addEventListener('keydown', (e) => { if (e.key === 'Enter') valFade.blur(); });
+
+document.getElementById('btn-settings-trail').addEventListener('click', () => {
+  state.trailOn = !state.trailOn;
+  syncSettingsButtons();
+});
+
+        // Auto-position the ejected banner just below the control stack
+const stackEl = document.getElementById('control-stack');
+const bannerEl = document.getElementById('shot-banner');
+function repositionBanner() {
+  const headerRect = document.getElementById('stack-header').getBoundingClientRect();
+  const stackRect = stackEl.getBoundingClientRect();
+  const bottom = stackEl.classList.contains('collapsed') ? headerRect.bottom : stackRect.bottom;
+  bannerEl.style.top = `${bottom + 8}px`;
+  bannerEl.style.left = `${headerRect.left}px`;
+  bOffTooltip.style.top = `${bottom + 8}px`;
+  bOffTooltip.style.left = `${headerRect.left}px`;
+}
+
+const bannerObserver = new MutationObserver(repositionBanner);
+bannerObserver.observe(stackEl, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+window.addEventListener('resize', repositionBanner);
+// Also reposition whenever banner visibility changes
+window.__repositionBanner = repositionBanner;
+        
+
+        // Info modal
+        const infoModal = document.getElementById('info-modal');
+        document.getElementById('btn-icon-info').addEventListener('click', () => {
+          infoModal.style.display = 'flex';
+        });
+        document.getElementById('btn-info-close').addEventListener('click', () => {
+          infoModal.style.display = 'none';
+        });
+        infoModal.addEventListener('click', (e) => {
+          if (e.target === infoModal) infoModal.style.display = 'none';
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            infoModal.style.display = 'none';
+            settingsModal.style.display = 'none';
+          }
+        });
+      }
+
+                  function setSettingCardState(id, isOn) {
+        const card = document.getElementById(id);
+        if (!card) return;
+        card.classList.toggle('is-on', isOn);
+        card.setAttribute('aria-checked', String(isOn));
+        const pill = card.querySelector('.toggle-pill');
+        if (pill) pill.textContent = isOn ? 'ON' : 'OFF';
+      }
+
+      function syncSettingsButtons() {
+        setSettingCardState('btn-settings-b', state.showBArrows);
+        setSettingCardState('btn-settings-ac', state.showEArrows);
+        setSettingCardState('btn-settings-magnets', state.showMagnets);
+        setSettingCardState('btn-settings-chamber', state.showChamber);
+        setSettingCardState('btn-settings-trail', state.trailOn);
+
+        document.getElementById('slider-v0').value = state.V0 / 1000;
+        document.getElementById('val-v0').value = `${(state.V0 / 1000).toFixed(0)} kV`;
+
+
+const fadeSlider = document.getElementById('slider-fade-settings');
+const fadeRow = document.getElementById('trail-fade-row');
+const fadeBadge = document.getElementById('val-fade-settings');
+const isInfFade = state.trailFadeSec >= 19.75;
+fadeBadge.value = isInfFade ? '∞' : `${state.trailFadeSec.toFixed(1)} s`;
+fadeBadge.style.fontSize = isInfFade ? '17px' : '';
+
+
+fadeSlider.disabled = !state.trailOn;
+fadeBadge.disabled = !state.trailOn;
+fadeRow.style.opacity = state.trailOn ? '1' : '0.45';
+fadeRow.style.pointerEvents = state.trailOn ? 'auto' : 'none';
+}
+      /* =====================================================================
+         LAYOUT, RESIZE, LOOP
+         ===================================================================== */
+      let rafId = null, lastTime = 0, resizeTimer = null;
+      let currentLayoutMode = 'portrait';
+      let qualityReduced = false, lowFpsAccum = 0;
+
+      function detectLayoutMode() {
+        return window.innerHeight > window.innerWidth ? 'portrait' : 'landscape';
+      }
+
+      function applyLayoutMode(mode) {
+        currentLayoutMode = mode;
+        document.body.classList.remove('mode-portrait', 'mode-landscape');
+        document.body.classList.add('mode-' + mode);
+        onResize();
+        if (typeof applyViewMode === 'function') applyViewMode();
+      }
+
+      function frameCamera() {
+        if (!camera || !controls) return;
+        const isPortrait = window.innerHeight > window.innerWidth;
+        let camY, camZ;
+        if (isPortrait) { camY = 14; camZ = -26; }
+        else { camY = 12; camZ = -22; }
+        CAM_PRESETS.top.pos.set(0, camY, camZ);
+        CAM_PRESETS.top.target.set(0, -1.5, 0);
+        if (state.viewMode === 'top') {
+          camAnim.active = false;
+          camera.position.copy(CAM_PRESETS.top.pos);
+          controls.target.copy(CAM_PRESETS.top.target);
+          controls.update();
+        }
+      }
+
+      function onResize() {
+        if (!renderer || !camera) return;
+        const w = window.innerWidth, h = window.innerHeight;
+
+        // 3D viewport: full width in portrait, 58% in landscape
+        const isLandscape = document.body.classList.contains('mode-landscape');
+        const w3d = isLandscape ? Math.floor(w * 0.58) : w;
+        camera.aspect = w3d / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w3d, h, false);
+        const cap = isMobile ? 1.75 : 2;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, qualityReduced ? 1.25 : cap));
+
+                // 2D viewport: full width in portrait, 42% in landscape
+        if (renderer2d && camera2d) {
+          const w2d = isLandscape ? Math.floor(w * 0.42) : w;
+          const aspect2d = w2d / h;
+          const orthoSize = state.orthoSize2d;
+          camera2d.position.set(state.panX2d, 30, state.panZ2d);
+          camera2d.lookAt(state.panX2d, 0, state.panZ2d);
+          camera2d.left = -orthoSize * aspect2d;
+          camera2d.right = orthoSize * aspect2d;
+          camera2d.top = orthoSize;
+          camera2d.bottom = -orthoSize;
+          camera2d.updateProjectionMatrix();
+          renderer2d.setSize(w2d, h, false);
+          renderer2d.setPixelRatio(Math.min(window.devicePixelRatio, qualityReduced ? 1.25 : cap));
+        }
+
+        frameCamera();
+      }
+
+      function scheduleResize() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(onResize, 120);
+      }
+
+      function animate(nowMs) {
+        rafId = requestAnimationFrame(animate);
+        if (!lastTime) lastTime = nowMs;
+        const dtReal = Math.min(0.05, (nowMs - lastTime) * 0.001);
+        lastTime = nowMs;
+
+        if (!qualityReduced && dtReal > 0.0333) {
+          lowFpsAccum += dtReal;
+          if (lowFpsAccum >= 2.0) {
+            qualityReduced = true;
+            renderer.setPixelRatio(1.25);
+            if (renderer2d) renderer2d.setPixelRatio(1.25);
+            showToast('Reduced quality for performance', 'info', 2800);
+          }
+        } else {
+          lowFpsAccum = Math.max(0, lowFpsAccum - dtReal);
+        }
+
+        stepSimulation(dtReal);
+        updateVisuals(dtReal, nowMs);
+        updateTelemetry();
+
+        if (state.viewMode === '2d') {
+          renderer2d.render(scene, camera2d);
+        } else {
+          renderer.render(scene, camera);
+          // In landscape, still render the 2D preview
+          if (document.body.classList.contains('mode-landscape') && renderer2d) {
+            renderer2d.render(scene, camera2d);
+          }
+        }
+      }
+
+      function cleanup() {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        disposables.geometries.forEach(g => g.dispose());
+        disposables.materials.forEach(m => m.dispose());
+        disposables.textures.forEach(t => t.dispose());
+        if (controls) controls.dispose();
+        if (renderer) renderer.dispose();
+        if (renderer2d) renderer2d.dispose();
+      }
+
+      function init() {
+        updateCachedProps();
+        buildScene();
+        bindUI();
+        injectParticle(false);
+        syncPlayPauseBtn();
+        frameCamera();
+        applyLayoutMode(detectLayoutMode());
+        applyViewMode();
+
+        window.addEventListener('resize', () => {
+          scheduleResize();
+          const detected = detectLayoutMode();
+          if (detected !== currentLayoutMode) applyLayoutMode(detected);
+        });
+        if (screen.orientation && screen.orientation.addEventListener) {
+          screen.orientation.addEventListener('change', () => {
+            scheduleResize();
+            setTimeout(() => {
+              const detected = detectLayoutMode();
+              if (detected !== currentLayoutMode) applyLayoutMode(detected);
+            }, 200);
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+          } else {
+            lastTime = 0;
+            if (rafId === null) rafId = requestAnimationFrame(animate);
+          }
+        });
+
+        window.addEventListener('pagehide', cleanup);
+        window.addEventListener('beforeunload', cleanup);
+        rafId = requestAnimationFrame(animate);
+      }
+
+      window.onload = init;
+    })();
+  </script>
+</body>
+</html>
